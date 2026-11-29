@@ -1,0 +1,11 @@
+#ifndef CONTEXT_H
+#define CONTEXT_H
+
+#include <SDL3/SDL.h>
+
+struct Context {
+	SDL_Window *window;
+	SDL_GPUDevice* device;
+};
+
+#endif

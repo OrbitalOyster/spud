@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 4.00)
+
+# Basic info
+project(spud)
+add_executable(${PROJECT_NAME})
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+# Headers
+include_directories(include)
+
+# Sources
+target_sources(${PROJECT_NAME} PRIVATE src/main.c)
+
+# Dependencies
+include(FetchContent)
+
+# libyaml
+FetchContent_Declare(
+  libyaml
+  GIT_REPOSITORY https://github.com/yaml/libyaml
+  GIT_TAG master
+)
+FetchContent_MakeAvailable(libyaml)
+
+# SDL
+FetchContent_Declare(
+    SDL3
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL
+    GIT_TAG main
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL3)
+
+# Create output directory
+file(MAKE_DIRECTORY build)
+
+# Link libraries
+target_link_libraries(${PROJECT_NAME} PRIVATE yaml SDL3::SDL3-static)

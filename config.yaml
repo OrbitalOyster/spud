@@ -1,0 +1,6 @@
+# Sample config
+---
+window:
+  title: "Spud"
+  width: 320
+  height: 240

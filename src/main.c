@@ -1,0 +1,113 @@
+#include <stdlib.h>
+
+#define SDL_MAIN_USE_CALLBACKS 1
+#include <SDL3/SDL_main.h>
+
+#include "context.h"
+
+SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
+  SDL_Log("Initializing...");
+  struct Context *context;
+  context = calloc(1, sizeof(struct Context));
+  /* Window */
+  context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
+  if (context->window == nullptr) {
+    SDL_Log("Unable to create window: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  /* GPU device */
+  context->device =
+      SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, nullptr);
+  if (!context->device) {
+    SDL_Log("Unable to create device: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  SDL_Log("GPU: %s", SDL_GetGPUDeviceDriver(context->device));
+
+  if (!SDL_ClaimWindowForGPUDevice(context->device, context->window)) {
+    SDL_Log("Unable to claim window for device: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  *appstate = context;
+
+  return SDL_APP_CONTINUE;
+}
+
+SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
+  /* On exit request */
+  if (event->type == SDL_EVENT_QUIT)
+    return SDL_APP_SUCCESS;
+  /* On key down */
+  if (event->type == SDL_EVENT_KEY_DOWN) {
+    switch (event->key.key) {
+    case SDLK_ESCAPE:
+      return SDL_APP_SUCCESS;
+    }
+  }
+  /* Nevermind */
+  return SDL_APP_CONTINUE;
+}
+
+SDL_AppResult SDL_AppIterate(void *appstate) {
+  struct Context *context = (struct Context *)appstate;
+
+  /* Command buffer */
+  SDL_GPUCommandBuffer *command_buffer =
+      SDL_AcquireGPUCommandBuffer(context->device);
+  if (command_buffer == nullptr) {
+    SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  /* Swapchain */
+  SDL_GPUTexture *swapchain_texture;
+  if (!SDL_WaitAndAcquireGPUSwapchainTexture(command_buffer, context->window,
+                                             &swapchain_texture, nullptr,
+                                             nullptr)) {
+    SDL_Log("Unable to acquire swapchain texture: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  if (swapchain_texture != NULL) {
+    struct SDL_FColor bg_color = {
+        .r = 0.6f,
+        .g = 0.7f,
+        .b = 0.8f,
+        .a = 1.0f,
+    };
+
+    SDL_GPUColorTargetInfo color_target_info = {
+        .texture = swapchain_texture,
+        .clear_color = bg_color,
+        .load_op = SDL_GPU_LOADOP_CLEAR,
+        .store_op = SDL_GPU_STOREOP_STORE,
+    };
+    SDL_GPURenderPass *render_pass =
+        SDL_BeginGPURenderPass(command_buffer, &color_target_info, 1, nullptr);
+    SDL_EndGPURenderPass(render_pass);
+
+    SDL_SubmitGPUCommandBuffer(command_buffer);
+  }
+
+  return SDL_APP_CONTINUE;
+}
+
+void SDL_AppQuit(void *appstate, SDL_AppResult result) {
+  switch (result) {
+  case SDL_APP_CONTINUE: /* Should not happen */
+    SDL_Log("Wut?!");
+    break;
+  case SDL_APP_SUCCESS:
+    SDL_Log("Closing gracefully");
+    break;
+  case SDL_APP_FAILURE:
+    SDL_Log("Crashed :(");
+    break;
+  }
+  struct Context *context = (struct Context *)appstate;
+  SDL_ReleaseWindowFromGPUDevice(context->device, context->window);
+  SDL_DestroyGPUDevice(context->device);
+  SDL_DestroyWindow(context->window);
+  free(context);
+  SDL_Log("Bye\n");
+}
