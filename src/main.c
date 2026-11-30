@@ -1,6 +1,3 @@
-#include "SDL3/SDL_error.h"
-#include "SDL3/SDL_init.h"
-#include "SDL3/SDL_log.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -165,6 +162,84 @@ bool CreatePipeline(struct Context *context) {
 
   SDL_ReleaseGPUShader(context->device, vertex_shader);
   SDL_ReleaseGPUShader(context->device, fragment_shader);
+
+  return true;
+}
+
+bool CreateVertexBuffer(struct Context *myAppState, struct Vertex *vertices,
+                        Uint32 size) {
+  /* Allocate memory */
+  myAppState->numVertices = size;
+  Uint32 verticesSize = myAppState->numVertices * sizeof(struct Vertex);
+
+  /* Vertex buffer */
+  SDL_GPUBufferCreateInfo vertexBufferCreateInfo = {
+      .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+      .size = verticesSize,
+  };
+  myAppState->vertexBuffer =
+      SDL_CreateGPUBuffer(myAppState->device, &vertexBufferCreateInfo);
+  if (myAppState->vertexBuffer == nullptr) {
+    SDL_Log("Unable to create vertex buffer: %s", SDL_GetError());
+    return false;
+  }
+
+  /* Transfer buffer */
+  SDL_GPUTransferBufferCreateInfo transferBufferCreateInfo = {
+      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+      .size = verticesSize,
+  };
+  SDL_GPUTransferBuffer *transferBuffer = SDL_CreateGPUTransferBuffer(
+      myAppState->device, &transferBufferCreateInfo);
+  if (transferBuffer == nullptr) {
+    SDL_Log("Unable to create transfer buffer: %s", SDL_GetError());
+    return false;
+  }
+
+  /* Map transfer buffer to device */
+  struct Vertex *transferData =
+      SDL_MapGPUTransferBuffer(myAppState->device, transferBuffer, false);
+  if (transferData == nullptr) {
+    SDL_Log("Couldn't map transfer buffer: %s", SDL_GetError());
+    SDL_ReleaseGPUTransferBuffer(myAppState->device, transferBuffer);
+    return false;
+  }
+
+  /* Copy data */
+  SDL_memcpy(transferData, vertices, verticesSize);
+  /* Unmap buffer */
+  SDL_UnmapGPUTransferBuffer(myAppState->device, transferBuffer);
+
+  /* Command buffer */
+  SDL_GPUCommandBuffer *uploadCmdBuf =
+      SDL_AcquireGPUCommandBuffer(myAppState->device);
+  if (uploadCmdBuf == nullptr) {
+    SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
+    return false;
+  }
+
+  /* Data location */
+  SDL_GPUTransferBufferLocation bufferLocation = {
+      .transfer_buffer = transferBuffer,
+      .offset = 0,
+  };
+  SDL_GPUBufferRegion bufferRegion = {
+      .buffer = myAppState->vertexBuffer,
+      .offset = 0,
+      .size = verticesSize,
+  };
+
+  /* Transfer data */
+  SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmdBuf);
+  SDL_UploadToGPUBuffer(copyPass, &bufferLocation, &bufferRegion, false);
+  SDL_EndGPUCopyPass(copyPass);
+
+  if (!SDL_SubmitGPUCommandBuffer(uploadCmdBuf)) {
+    SDL_Log("Unable to submit GPU command buffer: %s", SDL_GetError());
+    return false;
+  }
+
+  SDL_ReleaseGPUTransferBuffer(myAppState->device, transferBuffer);
 
   return true;
 }
