@@ -7,6 +7,7 @@ struct Context {
 	const char *directory;
 	SDL_Window *window;
 	SDL_GPUDevice* device;
+	SDL_GPUGraphicsPipeline *pipeline;
 };
 
 #endif

@@ -1,3 +1,7 @@
+#include "SDL3/SDL_error.h"
+#include "SDL3/SDL_init.h"
+#include "SDL3/SDL_log.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -15,6 +19,10 @@ struct SDL_FColor bg_color = {
     .a = 1.0f,
 };
 
+struct Vertex {
+  float x, y, z;
+};
+
 SDL_GPUShader *load_shader(struct Context *context, char *filename) {
   SDL_Log("Loading shader: %s", filename);
   /* Deduce shader stage (vertex or fragment) from filename */
@@ -27,12 +35,11 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename) {
     SDL_Log("Invalid shader filename: %s", filename);
     return nullptr;
   }
-
+  /* Deduce format, entrypoint, file extension */
   SDL_GPUShaderFormat format = SDL_GPU_SHADERFORMAT_INVALID;
   char *entrypoint;
   char *extension;
   SDL_GPUShaderFormat backendFormats = SDL_GetGPUShaderFormats(context->device);
-
   if (backendFormats & SDL_GPU_SHADERFORMAT_SPIRV) {
     format = SDL_GPU_SHADERFORMAT_SPIRV;
     extension = ".spv";
@@ -83,10 +90,88 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename) {
   return shader;
 }
 
+bool CreatePipeline(struct Context *context) {
+  /* Load shaders */
+  SDL_GPUShader *vertex_shader = load_shader(context, "foo.vert");
+  SDL_GPUShader *fragment_shader = load_shader(context, "foo.frag");
+  if (vertex_shader == nullptr || fragment_shader == nullptr) {
+    SDL_Log("Unable to load shaders");
+    return false;
+  }
+
+  SDL_GPUVertexBufferDescription vertex_buffer_descriptions[1] = {{
+      .slot = 0,
+      .pitch = sizeof(struct Vertex),
+      .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
+      .instance_step_rate = 0,
+  }};
+  /* Vertices are made out of 3 floats */
+  SDL_GPUVertexAttribute vertex_attributes[3] = {
+      {
+          .location = 0,
+          .buffer_slot = 0,
+          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
+          .offset = 0 * sizeof(float),
+      },
+      {
+          .location = 1,
+          .buffer_slot = 0,
+          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
+          .offset = 1 * sizeof(float),
+      },
+      {
+          .location = 2,
+          .buffer_slot = 0,
+          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
+          .offset = 2 * sizeof(float),
+      },
+  };
+
+  SDL_GPUColorTargetDescription color_target_descriptions[1] = {
+      {.format =
+           SDL_GetGPUSwapchainTextureFormat(context->device, context->window)}};
+
+  SDL_GPUGraphicsPipelineCreateInfo pipeline_create_info = {
+      .vertex_shader = vertex_shader,
+      .fragment_shader = fragment_shader,
+      .vertex_input_state =
+          {
+              .vertex_buffer_descriptions = vertex_buffer_descriptions,
+              .num_vertex_buffers = 1,
+              .vertex_attributes = vertex_attributes,
+              .num_vertex_attributes = 3,
+          },
+      .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+      .rasterizer_state =
+          {
+              .fill_mode = SDL_GPU_FILLMODE_FILL,
+              .cull_mode = SDL_GPU_CULLMODE_BACK,
+              .front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
+          },
+      .target_info =
+          {
+              .color_target_descriptions = color_target_descriptions,
+              .num_color_targets = 1,
+          },
+  };
+
+  /* Create actual pipeline */
+  context->pipeline =
+      SDL_CreateGPUGraphicsPipeline(context->device, &pipeline_create_info);
+  if (context->pipeline == nullptr) {
+    SDL_Log("Unable to create pipeline: %s", SDL_GetError());
+    return false;
+  }
+
+  SDL_ReleaseGPUShader(context->device, vertex_shader);
+  SDL_ReleaseGPUShader(context->device, fragment_shader);
+
+  return true;
+}
+
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
-  struct Context *context;
-  context = calloc(1, sizeof(struct Context));
+  struct Context *context = calloc(1, sizeof(struct Context));
   /* Filesystem */
   context->directory = SDL_GetCurrentDirectory();
   if (context->directory == nullptr) {
@@ -118,7 +203,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 
   *appstate = context;
 
-  load_shader(context, "foo.vert");
+  if (!CreatePipeline(context)) {
+    SDL_Log("Unable to create pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
 
   return SDL_APP_CONTINUE;
 }
