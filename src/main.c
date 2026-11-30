@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -5,10 +6,94 @@
 
 #include "context.h"
 
+#define MAX_FILENAME 4096
+
+struct SDL_FColor bg_color = {
+    .r = 0.6f,
+    .g = 0.7f,
+    .b = 0.8f,
+    .a = 1.0f,
+};
+
+SDL_GPUShader *load_shader(struct Context *context, char *filename) {
+  SDL_Log("Loading shader: %s", filename);
+  /* Deduce shader stage (vertex or fragment) from filename */
+  SDL_GPUShaderStage stage;
+  if (strstr(filename, ".vert") != nullptr) {
+    stage = SDL_GPU_SHADERSTAGE_VERTEX;
+  } else if (strstr(filename, ".frag") != nullptr) {
+    stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+  } else {
+    SDL_Log("Invalid shader filename: %s", filename);
+    return nullptr;
+  }
+
+  SDL_GPUShaderFormat format = SDL_GPU_SHADERFORMAT_INVALID;
+  char *entrypoint;
+  char *extension;
+  SDL_GPUShaderFormat backendFormats = SDL_GetGPUShaderFormats(context->device);
+
+  if (backendFormats & SDL_GPU_SHADERFORMAT_SPIRV) {
+    format = SDL_GPU_SHADERFORMAT_SPIRV;
+    extension = ".spv";
+    SDL_Log("SPIRV supported");
+    entrypoint = "main";
+  } else if (backendFormats & SDL_GPU_SHADERFORMAT_MSL) {
+    format = SDL_GPU_SHADERFORMAT_MSL;
+    extension = ".msl";
+    SDL_Log("MSL supported");
+    entrypoint = "main0";
+  } else if (backendFormats & SDL_GPU_SHADERFORMAT_DXIL) {
+    format = SDL_GPU_SHADERFORMAT_DXIL;
+    extension = ".dxil";
+    SDL_Log("DXIL supported");
+    entrypoint = "main";
+  } else {
+    SDL_Log("No shaders for %s", SDL_GetGPUDeviceDriver(context->device));
+    return nullptr;
+  }
+  /* Load shader code */
+  char full_filename[MAX_FILENAME];
+  /* TODO: Proper filesystem handling */
+  snprintf(full_filename, sizeof(full_filename), "%sassets/shaders/bin/%s%s",
+           context->directory, filename, extension);
+  SDL_Log("Loading %s", full_filename);
+  size_t file_size;
+  void *code = SDL_LoadFile(full_filename, &file_size);
+  if (code == nullptr) {
+    SDL_Log("Unable to load shader from file: %s", SDL_GetError());
+    return nullptr;
+  }
+  /* Create actual shader */
+  SDL_GPUShaderCreateInfo info = {
+      .code_size = file_size,
+      .code = code,
+      .entrypoint = entrypoint,
+      .format = format,
+      .stage = stage,
+  };
+  SDL_GPUShader *shader = SDL_CreateGPUShader(context->device, &info);
+  if (shader == nullptr) {
+    SDL_Log("Unable to create shader: %s", SDL_GetError());
+    SDL_free(code);
+    return nullptr;
+  }
+  /* Done */
+  SDL_free(code);
+  return shader;
+}
+
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
   struct Context *context;
   context = calloc(1, sizeof(struct Context));
+  /* Filesystem */
+  context->directory = SDL_GetCurrentDirectory();
+  if (context->directory == nullptr) {
+    SDL_Log("Unable to read current directory: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  SDL_Log("Current directory: %s", context->directory);
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
   if (context->window == nullptr) {
@@ -16,8 +101,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
   /* GPU device */
-  context->device =
-      SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, nullptr);
+  SDL_GPUShaderFormat shader_formats = SDL_GPU_SHADERFORMAT_SPIRV |
+                                       SDL_GPU_SHADERFORMAT_DXIL |
+                                       SDL_GPU_SHADERFORMAT_MSL;
+  context->device = SDL_CreateGPUDevice(shader_formats, true, nullptr);
   if (!context->device) {
     SDL_Log("Unable to create device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -30,6 +117,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   }
 
   *appstate = context;
+
+  load_shader(context, "foo.vert");
 
   return SDL_APP_CONTINUE;
 }
@@ -69,13 +158,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
   }
 
   if (swapchain_texture != NULL) {
-    struct SDL_FColor bg_color = {
-        .r = 0.6f,
-        .g = 0.7f,
-        .b = 0.8f,
-        .a = 1.0f,
-    };
-
     SDL_GPUColorTargetInfo color_target_info = {
         .texture = swapchain_texture,
         .clear_color = bg_color,
@@ -108,6 +190,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);
   SDL_DestroyGPUDevice(context->device);
   SDL_DestroyWindow(context->window);
+  SDL_free((void *)context->directory);
   free(context);
   SDL_Log("Bye\n");
 }
