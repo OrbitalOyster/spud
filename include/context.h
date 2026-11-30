@@ -11,7 +11,7 @@ struct Context {
 	SDL_GPUGraphicsPipeline *pipeline;
 
 	Uint32 numVertices;
-	SDL_GPUBuffer *vertexBuffer;
+	SDL_GPUBuffer *vertex_buffer;
 };
 
 #endif

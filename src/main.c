@@ -87,7 +87,7 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename) {
   return shader;
 }
 
-bool CreatePipeline(struct Context *context) {
+bool create_pipeline(struct Context *context) {
   /* Load shaders */
   SDL_GPUShader *vertex_shader = load_shader(context, "foo.vert");
   SDL_GPUShader *fragment_shader = load_shader(context, "foo.frag");
@@ -95,7 +95,7 @@ bool CreatePipeline(struct Context *context) {
     SDL_Log("Unable to load shaders");
     return false;
   }
-
+  /* Buffer parameters */
   SDL_GPUVertexBufferDescription vertex_buffer_descriptions[1] = {{
       .slot = 0,
       .pitch = sizeof(struct Vertex),
@@ -123,11 +123,11 @@ bool CreatePipeline(struct Context *context) {
           .offset = 2 * sizeof(float),
       },
   };
-
+  /* Color data */
   SDL_GPUColorTargetDescription color_target_descriptions[1] = {
       {.format =
            SDL_GetGPUSwapchainTextureFormat(context->device, context->window)}};
-
+  /* Pipeline parameters */
   SDL_GPUGraphicsPipelineCreateInfo pipeline_create_info = {
       .vertex_shader = vertex_shader,
       .fragment_shader = fragment_shader,
@@ -151,7 +151,6 @@ bool CreatePipeline(struct Context *context) {
               .num_color_targets = 1,
           },
   };
-
   /* Create actual pipeline */
   context->pipeline =
       SDL_CreateGPUGraphicsPipeline(context->device, &pipeline_create_info);
@@ -159,88 +158,81 @@ bool CreatePipeline(struct Context *context) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return false;
   }
-
+  /* Release shaders */
   SDL_ReleaseGPUShader(context->device, vertex_shader);
   SDL_ReleaseGPUShader(context->device, fragment_shader);
-
+  /* Done */
   return true;
 }
 
-bool CreateVertexBuffer(struct Context *myAppState, struct Vertex *vertices,
-                        Uint32 size) {
+bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
+                          Uint32 size) {
   /* Allocate memory */
-  myAppState->numVertices = size;
-  Uint32 verticesSize = myAppState->numVertices * sizeof(struct Vertex);
-
+  context->numVertices = size;
+  Uint32 verticesSize = context->numVertices * sizeof(struct Vertex);
   /* Vertex buffer */
-  SDL_GPUBufferCreateInfo vertexBufferCreateInfo = {
+  SDL_GPUBufferCreateInfo vertex_buffer_create_info = {
       .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
       .size = verticesSize,
   };
-  myAppState->vertexBuffer =
-      SDL_CreateGPUBuffer(myAppState->device, &vertexBufferCreateInfo);
-  if (myAppState->vertexBuffer == nullptr) {
+  context->vertex_buffer =
+      SDL_CreateGPUBuffer(context->device, &vertex_buffer_create_info);
+  if (context->vertex_buffer == nullptr) {
     SDL_Log("Unable to create vertex buffer: %s", SDL_GetError());
     return false;
   }
-
   /* Transfer buffer */
-  SDL_GPUTransferBufferCreateInfo transferBufferCreateInfo = {
+  SDL_GPUTransferBufferCreateInfo transfer_buffer_create_info = {
       .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
       .size = verticesSize,
   };
-  SDL_GPUTransferBuffer *transferBuffer = SDL_CreateGPUTransferBuffer(
-      myAppState->device, &transferBufferCreateInfo);
-  if (transferBuffer == nullptr) {
+  SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
+      context->device, &transfer_buffer_create_info);
+  if (transfer_buffer == nullptr) {
     SDL_Log("Unable to create transfer buffer: %s", SDL_GetError());
     return false;
   }
 
   /* Map transfer buffer to device */
-  struct Vertex *transferData =
-      SDL_MapGPUTransferBuffer(myAppState->device, transferBuffer, false);
-  if (transferData == nullptr) {
-    SDL_Log("Couldn't map transfer buffer: %s", SDL_GetError());
-    SDL_ReleaseGPUTransferBuffer(myAppState->device, transferBuffer);
+  struct Vertex *transfer_data =
+      SDL_MapGPUTransferBuffer(context->device, transfer_buffer, false);
+  if (transfer_data == nullptr) {
+    SDL_Log("Unable to map transfer buffer: %s", SDL_GetError());
+    SDL_ReleaseGPUTransferBuffer(context->device, transfer_buffer);
     return false;
   }
-
   /* Copy data */
-  SDL_memcpy(transferData, vertices, verticesSize);
+  SDL_memcpy(transfer_data, vertices, verticesSize);
   /* Unmap buffer */
-  SDL_UnmapGPUTransferBuffer(myAppState->device, transferBuffer);
-
+  SDL_UnmapGPUTransferBuffer(context->device, transfer_buffer);
   /* Command buffer */
-  SDL_GPUCommandBuffer *uploadCmdBuf =
-      SDL_AcquireGPUCommandBuffer(myAppState->device);
-  if (uploadCmdBuf == nullptr) {
+  SDL_GPUCommandBuffer *command_buffer =
+      SDL_AcquireGPUCommandBuffer(context->device);
+  if (command_buffer == nullptr) {
     SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
     return false;
   }
-
   /* Data location */
-  SDL_GPUTransferBufferLocation bufferLocation = {
-      .transfer_buffer = transferBuffer,
+  SDL_GPUTransferBufferLocation buffer_location = {
+      .transfer_buffer = transfer_buffer,
       .offset = 0,
   };
-  SDL_GPUBufferRegion bufferRegion = {
-      .buffer = myAppState->vertexBuffer,
+  SDL_GPUBufferRegion buffer_region = {
+      .buffer = context->vertex_buffer,
       .offset = 0,
       .size = verticesSize,
   };
 
   /* Transfer data */
-  SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmdBuf);
-  SDL_UploadToGPUBuffer(copyPass, &bufferLocation, &bufferRegion, false);
-  SDL_EndGPUCopyPass(copyPass);
-
-  if (!SDL_SubmitGPUCommandBuffer(uploadCmdBuf)) {
+  SDL_GPUCopyPass *copy_pass = SDL_BeginGPUCopyPass(command_buffer);
+  SDL_UploadToGPUBuffer(copy_pass, &buffer_location, &buffer_region, false);
+  SDL_EndGPUCopyPass(copy_pass);
+  if (!SDL_SubmitGPUCommandBuffer(command_buffer)) {
     SDL_Log("Unable to submit GPU command buffer: %s", SDL_GetError());
     return false;
   }
-
-  SDL_ReleaseGPUTransferBuffer(myAppState->device, transferBuffer);
-
+  /* Done */
+  SDL_ReleaseGPUTransferBuffer(context->device, transfer_buffer);
   return true;
 }
 
@@ -278,7 +270,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 
   *appstate = context;
 
-  if (!CreatePipeline(context)) {
+  if (!create_pipeline(context)) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
