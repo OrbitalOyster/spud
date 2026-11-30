@@ -1,0 +1,5 @@
+SDL3_shadercross-3.0.0-linux-x64
+build
+.cache
+assets/shaders/bin
+compile_commands.json
