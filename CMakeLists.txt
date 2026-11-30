@@ -12,7 +12,12 @@ set(CMAKE_C_EXTENSIONS OFF)
 include_directories(include)
 
 # Sources
-target_sources(${PROJECT_NAME} PRIVATE src/main.c)
+target_sources(${PROJECT_NAME} PRIVATE
+  src/main.c
+  src/core/shader.c
+  src/core/pipeline.c
+  src/core/vertex_buffer.c
+)
 
 # Dependencies
 include(FetchContent)
