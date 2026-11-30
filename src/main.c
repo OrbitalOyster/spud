@@ -166,14 +166,14 @@ bool create_pipeline(struct Context *context) {
 }
 
 bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
-                          Uint32 size) {
+                          Uint32 number_of_vertices) {
   /* Allocate memory */
-  context->numVertices = size;
-  Uint32 verticesSize = context->numVertices * sizeof(struct Vertex);
+  context->vertex_buffer_size = number_of_vertices;
+  Uint32 buffer_size = number_of_vertices * sizeof(struct Vertex);
   /* Vertex buffer */
   SDL_GPUBufferCreateInfo vertex_buffer_create_info = {
       .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-      .size = verticesSize,
+      .size = buffer_size,
   };
   context->vertex_buffer =
       SDL_CreateGPUBuffer(context->device, &vertex_buffer_create_info);
@@ -184,7 +184,7 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
   /* Transfer buffer */
   SDL_GPUTransferBufferCreateInfo transfer_buffer_create_info = {
       .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-      .size = verticesSize,
+      .size = buffer_size,
   };
   SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
       context->device, &transfer_buffer_create_info);
@@ -202,7 +202,7 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
     return false;
   }
   /* Copy data */
-  SDL_memcpy(transfer_data, vertices, verticesSize);
+  SDL_memcpy(transfer_data, vertices, buffer_size);
   /* Unmap buffer */
   SDL_UnmapGPUTransferBuffer(context->device, transfer_buffer);
   /* Command buffer */
@@ -220,7 +220,7 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
   SDL_GPUBufferRegion buffer_region = {
       .buffer = context->vertex_buffer,
       .offset = 0,
-      .size = verticesSize,
+      .size = buffer_size,
   };
 
   /* Transfer data */
@@ -239,6 +239,7 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
   struct Context *context = calloc(1, sizeof(struct Context));
+  *appstate = context;
   /* Filesystem */
   context->directory = SDL_GetCurrentDirectory();
   if (context->directory == nullptr) {
@@ -268,10 +269,17 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
 
-  *appstate = context;
-
   if (!create_pipeline(context)) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  struct Vertex vertices[3] = {
+      {-1.0f, -1.0f, 0.0f},
+      {1.0f, -1.0f, 0.0f},
+      {0.0f, 1.0f, 0.0f},
+  };
+  if (!create_vertex_buffer(context, vertices, 3)) {
     return SDL_APP_FAILURE;
   }
 
@@ -321,6 +329,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     };
     SDL_GPURenderPass *render_pass =
         SDL_BeginGPURenderPass(command_buffer, &color_target_info, 1, nullptr);
+
+    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
+
+    struct SDL_GPUBufferBinding vertexBuffers[1] = {
+        {
+            .buffer = context->vertex_buffer,
+            .offset = 0,
+        },
+    };
+    SDL_BindGPUVertexBuffers(render_pass, 0, vertexBuffers, 1);
+
+    SDL_DrawGPUPrimitives(render_pass, context->vertex_buffer_size, 1, 0, 0);
+
     SDL_EndGPURenderPass(render_pass);
 
     SDL_SubmitGPUCommandBuffer(command_buffer);

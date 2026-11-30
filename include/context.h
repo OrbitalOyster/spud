@@ -5,13 +5,12 @@
 #include <SDL3/SDL.h>
 
 struct Context {
-	const char *directory;
-	SDL_Window *window;
-	SDL_GPUDevice* device;
-	SDL_GPUGraphicsPipeline *pipeline;
-
-	Uint32 numVertices;
-	SDL_GPUBuffer *vertex_buffer;
+  const char *directory;
+  SDL_Window *window;
+  SDL_GPUDevice *device;
+  SDL_GPUGraphicsPipeline *pipeline;
+  SDL_GPUBuffer *vertex_buffer;
+  Uint32 vertex_buffer_size;
 };
 
 #endif
