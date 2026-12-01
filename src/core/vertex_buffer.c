@@ -1,17 +1,18 @@
-#include <core/vertex_buffer.h>
 #include <SDL3/SDL_log.h>
+#include <core/vertex_buffer.h>
 
-SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device, struct Vertex *vertices,
-                          Uint32 number_of_vertices) {
+SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device,
+                                    struct Vertex *vertices,
+                                    Uint32 number_of_vertices) {
   /* Allocate memory */
-  // context->vertex_buffer_size = number_of_vertices;
   Uint32 buffer_size = number_of_vertices * sizeof(struct Vertex);
   /* Vertex buffer */
   SDL_GPUBufferCreateInfo vertex_buffer_create_info = {
       .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
       .size = buffer_size,
   };
-  SDL_GPUBuffer *result = SDL_CreateGPUBuffer(device, &vertex_buffer_create_info);
+  SDL_GPUBuffer *result =
+      SDL_CreateGPUBuffer(device, &vertex_buffer_create_info);
   if (result == nullptr) {
     SDL_Log("Unable to create vertex buffer: %s", SDL_GetError());
     return nullptr;
@@ -21,8 +22,8 @@ SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device, struct Vertex *vertic
       .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
       .size = buffer_size,
   };
-  SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
-      device, &transfer_buffer_create_info);
+  SDL_GPUTransferBuffer *transfer_buffer =
+      SDL_CreateGPUTransferBuffer(device, &transfer_buffer_create_info);
   if (transfer_buffer == nullptr) {
     SDL_Log("Unable to create transfer buffer: %s", SDL_GetError());
     return nullptr;
@@ -40,8 +41,7 @@ SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device, struct Vertex *vertic
   /* Unmap buffer */
   SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
   /* Command buffer */
-  SDL_GPUCommandBuffer *command_buffer =
-      SDL_AcquireGPUCommandBuffer(device);
+  SDL_GPUCommandBuffer *command_buffer = SDL_AcquireGPUCommandBuffer(device);
   if (command_buffer == nullptr) {
     SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
     return nullptr;

@@ -1,3 +1,6 @@
+#include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_log.h"
+#include "core/texture.h"
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -40,12 +43,18 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_Log("Unable to claim window for device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-
+  /* Pipeline */
   context->pipeline = create_pipeline(context);
   if (context->pipeline == nullptr) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
+  /* Texture */
+  int w, h;
+  context->bricks =
+      create_texture(context->device, "assets/textures/bricks.png", &w, &h);
+  SDL_Log("Bricks: %d x %d", w, h);
 
   struct Vertex vertices[3] = {
       {-.5f, -.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
@@ -136,6 +145,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
+  SDL_ReleaseGPUTexture(context->device, context->bricks);
   SDL_ReleaseGPUBuffer(context->device, context->vertex_buffer);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 

@@ -13,11 +13,12 @@ include_directories(include)
 
 # Sources
 target_sources(${PROJECT_NAME} PRIVATE
-  src/main.c
   src/core/device.c
-  src/core/shader.c
   src/core/pipeline.c
+  src/core/shader.c
+  src/core/texture.c
   src/core/vertex_buffer.c
+  src/main.c
 )
 
 # Dependencies
@@ -40,8 +41,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(SDL3)
 
+# SDL image
+FetchContent_Declare(
+    SDL3_image
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL_image
+    GIT_TAG main
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL3_image)
+
 # Create output directory
 file(MAKE_DIRECTORY build)
 
 # Link libraries
-target_link_libraries(${PROJECT_NAME} PRIVATE yaml SDL3::SDL3-static)
+target_link_libraries(
+  ${PROJECT_NAME} PRIVATE
+  yaml
+  SDL3::SDL3-static
+  SDL3_image::SDL3_image
+)

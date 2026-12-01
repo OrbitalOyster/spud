@@ -9,6 +9,7 @@ struct Context {
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUBuffer *vertex_buffer;
   Uint32 vertex_buffer_size;
+  SDL_GPUTexture *bricks;
 };
 
 #endif
