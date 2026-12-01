@@ -3,6 +3,6 @@
 
 #include <context.h>
 
-bool create_pipeline(struct Context *context);
+SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context);
 
 #endif

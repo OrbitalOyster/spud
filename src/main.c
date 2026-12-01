@@ -1,3 +1,4 @@
+#include "core/device.h"
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -28,11 +29,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
   /* GPU device */
-  SDL_GPUShaderFormat shader_formats = SDL_GPU_SHADERFORMAT_SPIRV |
-                                       SDL_GPU_SHADERFORMAT_DXIL |
-                                       SDL_GPU_SHADERFORMAT_MSL;
-  context->device = SDL_CreateGPUDevice(shader_formats, true, nullptr);
-  if (!context->device) {
+  context->device = create_device();
+  if (context->device == nullptr) {
     SDL_Log("Unable to create device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -43,7 +41,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
 
-  if (!create_pipeline(context)) {
+  context->pipeline = create_pipeline(context);
+  if (context->pipeline == nullptr) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
