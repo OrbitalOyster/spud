@@ -1,20 +1,20 @@
 #include <core/vertex_buffer.h>
+#include <SDL3/SDL_log.h>
 
-bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
+SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device, struct Vertex *vertices,
                           Uint32 number_of_vertices) {
   /* Allocate memory */
-  context->vertex_buffer_size = number_of_vertices;
+  // context->vertex_buffer_size = number_of_vertices;
   Uint32 buffer_size = number_of_vertices * sizeof(struct Vertex);
   /* Vertex buffer */
   SDL_GPUBufferCreateInfo vertex_buffer_create_info = {
       .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
       .size = buffer_size,
   };
-  context->vertex_buffer =
-      SDL_CreateGPUBuffer(context->device, &vertex_buffer_create_info);
-  if (context->vertex_buffer == nullptr) {
+  SDL_GPUBuffer *result = SDL_CreateGPUBuffer(device, &vertex_buffer_create_info);
+  if (result == nullptr) {
     SDL_Log("Unable to create vertex buffer: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Transfer buffer */
   SDL_GPUTransferBufferCreateInfo transfer_buffer_create_info = {
@@ -22,29 +22,29 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
       .size = buffer_size,
   };
   SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
-      context->device, &transfer_buffer_create_info);
+      device, &transfer_buffer_create_info);
   if (transfer_buffer == nullptr) {
     SDL_Log("Unable to create transfer buffer: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Map transfer buffer to device */
   struct Vertex *transfer_data =
-      SDL_MapGPUTransferBuffer(context->device, transfer_buffer, false);
+      SDL_MapGPUTransferBuffer(device, transfer_buffer, false);
   if (transfer_data == nullptr) {
     SDL_Log("Unable to map transfer buffer: %s", SDL_GetError());
-    SDL_ReleaseGPUTransferBuffer(context->device, transfer_buffer);
-    return false;
+    SDL_ReleaseGPUTransferBuffer(device, transfer_buffer);
+    return nullptr;
   }
   /* Copy data */
   SDL_memcpy(transfer_data, vertices, buffer_size);
   /* Unmap buffer */
-  SDL_UnmapGPUTransferBuffer(context->device, transfer_buffer);
+  SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
   /* Command buffer */
   SDL_GPUCommandBuffer *command_buffer =
-      SDL_AcquireGPUCommandBuffer(context->device);
+      SDL_AcquireGPUCommandBuffer(device);
   if (command_buffer == nullptr) {
     SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Data location */
   SDL_GPUTransferBufferLocation buffer_location = {
@@ -52,7 +52,7 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
       .offset = 0,
   };
   SDL_GPUBufferRegion buffer_region = {
-      .buffer = context->vertex_buffer,
+      .buffer = result,
       .offset = 0,
       .size = buffer_size,
   };
@@ -62,9 +62,9 @@ bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
   SDL_EndGPUCopyPass(copy_pass);
   if (!SDL_SubmitGPUCommandBuffer(command_buffer)) {
     SDL_Log("Unable to submit GPU command buffer: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Done */
-  SDL_ReleaseGPUTransferBuffer(context->device, transfer_buffer);
-  return true;
+  SDL_ReleaseGPUTransferBuffer(device, transfer_buffer);
+  return result;
 }

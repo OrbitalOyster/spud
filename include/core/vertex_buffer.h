@@ -1,9 +1,11 @@
 #ifndef VERTEX_BUFFER_H
 #define VERTEX_BUFFER_H
 
-#include <context.h>
+#include <SDL3/SDL_gpu.h>
+#include <core/vertex.h>
 
-bool create_vertex_buffer(struct Context *context, struct Vertex *vertices,
-                          Uint32 number_of_vertices);
+SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device,
+                                    struct Vertex *vertices,
+                                    Uint32 number_of_vertices);
 
 #endif

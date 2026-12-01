@@ -1,8 +1,9 @@
 #include <core/pipeline.h>
 #include <core/shader.h>
+#include <core/vertex.h>
 
 #define NUMBER_OF_VERTEX_BUFFERS 1
-#define NUMBER_OF_VERTEX_ATTRIBUTES 3
+#define NUMBER_OF_VERTEX_ATTRIBUTES 2
 
 SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
   /* Load shaders */
@@ -30,23 +31,19 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
               .num_vertex_attributes = NUMBER_OF_VERTEX_ATTRIBUTES,
               .vertex_attributes =
                   (SDL_GPUVertexAttribute[]){
+                      /* Position */
                       {
                           .location = 0,
                           .buffer_slot = 0,
                           .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
-                          .offset = 0 * sizeof(float),
+                          .offset = 0,
                       },
+                      /* Color */
                       {
                           .location = 1,
                           .buffer_slot = 0,
-                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
-                          .offset = 1 * sizeof(float),
-                      },
-                      {
-                          .location = 2,
-                          .buffer_slot = 0,
-                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
-                          .offset = 2 * sizeof(float),
+                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
+                          .offset = sizeof(float) * 3,
                       },
                   },
           },
@@ -59,11 +56,11 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
           },
       .target_info =
           {
+              .num_color_targets = 1,
               .color_target_descriptions =
-                  (SDL_GPUColorTargetDescription[1]){
+                  (SDL_GPUColorTargetDescription[]){
                       {.format = SDL_GetGPUSwapchainTextureFormat(
                            context->device, context->window)}},
-              .num_color_targets = 1,
           },
   };
   /* Create actual pipeline */

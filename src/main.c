@@ -1,4 +1,3 @@
-#include "core/device.h"
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -6,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <context.h>
+#include <core/device.h>
 #include <core/pipeline.h>
 #include <core/vertex_buffer.h>
 
@@ -48,11 +48,14 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   }
 
   struct Vertex vertices[3] = {
-      {-1.0f, -1.0f, 0.0f},
-      {1.0f, -1.0f, 0.0f},
-      {0.0f, 1.0f, 0.0f},
+      {-.5f, -.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+      {.5f, -.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+      {0.0f, .5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f},
   };
-  if (!create_vertex_buffer(context, vertices, 3)) {
+  context->vertex_buffer_size = 3;
+  context->vertex_buffer = create_vertex_buffer(context->device, vertices,
+                                                context->vertex_buffer_size);
+  if (context->vertex_buffer == nullptr) {
     return SDL_APP_FAILURE;
   }
 
@@ -76,7 +79,6 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
-
   /* Command buffer */
   SDL_GPUCommandBuffer *command_buffer =
       SDL_AcquireGPUCommandBuffer(context->device);
@@ -93,7 +95,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     return SDL_APP_FAILURE;
   }
 
-  if (swapchain_texture != NULL) {
+  if (swapchain_texture != nullptr) {
     SDL_GPUColorTargetInfo color_target_info = {
         .texture = swapchain_texture,
         .clear_color = bg_color,
@@ -112,11 +114,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         },
     };
     SDL_BindGPUVertexBuffers(render_pass, 0, vertexBuffers, 1);
-
     SDL_DrawGPUPrimitives(render_pass, context->vertex_buffer_size, 1, 0, 0);
-
     SDL_EndGPURenderPass(render_pass);
-
     SDL_SubmitGPUCommandBuffer(command_buffer);
   }
 

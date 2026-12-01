@@ -1,5 +1,6 @@
 struct Input
 {
+	float4 Color : TEXCOORD1;
 };
 
 struct Output
@@ -10,7 +11,7 @@ struct Output
 Output main(Input input)
 {
 	Output output;
-	output.Color = float4(1.0f, 0.0f, 0.0f, 1.0f);
+	output.Color = input.Color;
 
 	return output;
 }
