@@ -1,6 +1,3 @@
-#include "SDL3/SDL_gpu.h"
-#include "SDL3/SDL_log.h"
-#include "core/texture.h"
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -10,7 +7,7 @@
 #include <context.h>
 #include <core/device.h>
 #include <core/pipeline.h>
-#include <core/vertex_buffer.h>
+#include <core/texture.h>
 
 #define MAX_FILENAME 4096
 
@@ -56,17 +53,31 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
       create_texture(context->device, "assets/textures/bricks.png", &w, &h);
   SDL_Log("Bricks: %d x %d", w, h);
 
-  struct Vertex vertices[3] = {
-      {-.5f, -.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-      {.5f, -.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
-      {0.0f, .5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f},
+  /* Actual mesh */
+  const int NUMBER_OF_VERTICES = 4;
+  const int NUMBER_OF_INDICES = 6;
+
+  struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
+  memcpy(vertices,
+         (struct Vertex[]){
+             {-.5f, .5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+             {-.5f, -.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+             {.5f, -.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f},
+             {.5f, .5f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f},
+         },
+         NUMBER_OF_VERTICES * sizeof(struct Vertex));
+
+  Uint32 *indices = calloc(NUMBER_OF_INDICES, sizeof(Uint32));
+  memcpy(indices, (Uint32[]){0, 1, 2, 2, 3, 0},
+         NUMBER_OF_INDICES * sizeof(Uint32));
+
+  context->mesh = (struct Mesh){
+      .number_of_vertices = NUMBER_OF_VERTICES,
+      .vertices = vertices,
+      .number_of_indices = NUMBER_OF_INDICES,
+      .indices = indices,
   };
-  context->vertex_buffer_size = 3;
-  context->vertex_buffer = create_vertex_buffer(context->device, vertices,
-                                                context->vertex_buffer_size);
-  if (context->vertex_buffer == nullptr) {
-    return SDL_APP_FAILURE;
-  }
+  upload_mesh(context->device, &context->mesh);
 
   return SDL_APP_CONTINUE;
 }
@@ -116,14 +127,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
 
-    struct SDL_GPUBufferBinding vertexBuffers[1] = {
-        {
-            .buffer = context->vertex_buffer,
-            .offset = 0,
-        },
-    };
-    SDL_BindGPUVertexBuffers(render_pass, 0, vertexBuffers, 1);
-    SDL_DrawGPUPrimitives(render_pass, context->vertex_buffer_size, 1, 0, 0);
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){.buffer = context->mesh.vertex_buffer,
+                                .offset = 0},
+        1);
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){.buffer = context->mesh.index_buffer,
+                                .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh.number_of_indices,
+                                 1, 0, 0, 0);
+
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);
   }
@@ -145,8 +161,9 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
+  free_mesh(context->device, &context->mesh);
+
   SDL_ReleaseGPUTexture(context->device, context->bricks);
-  SDL_ReleaseGPUBuffer(context->device, context->vertex_buffer);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);

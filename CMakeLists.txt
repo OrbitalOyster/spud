@@ -14,10 +14,10 @@ include_directories(include)
 # Sources
 target_sources(${PROJECT_NAME} PRIVATE
   src/core/device.c
+  src/core/mesh.c
   src/core/pipeline.c
   src/core/shader.c
   src/core/texture.c
-  src/core/vertex_buffer.c
   src/main.c
 )
 

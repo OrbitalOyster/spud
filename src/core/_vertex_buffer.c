@@ -1,5 +1,6 @@
+#include "SDL3/SDL_gpu.h"
 #include <SDL3/SDL_log.h>
-#include <core/vertex_buffer.h>
+#include <core/_vertex_buffer.h>
 
 SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device,
                                     struct Vertex *vertices,
@@ -7,23 +8,21 @@ SDL_GPUBuffer *create_vertex_buffer(SDL_GPUDevice *device,
   /* Allocate memory */
   Uint32 buffer_size = number_of_vertices * sizeof(struct Vertex);
   /* Vertex buffer */
-  SDL_GPUBufferCreateInfo vertex_buffer_create_info = {
-      .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-      .size = buffer_size,
-  };
   SDL_GPUBuffer *result =
-      SDL_CreateGPUBuffer(device, &vertex_buffer_create_info);
+      SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){
+                                      .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+                                      .size = buffer_size,
+                                  });
   if (result == nullptr) {
     SDL_Log("Unable to create vertex buffer: %s", SDL_GetError());
     return nullptr;
   }
   /* Transfer buffer */
-  SDL_GPUTransferBufferCreateInfo transfer_buffer_create_info = {
-      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-      .size = buffer_size,
-  };
-  SDL_GPUTransferBuffer *transfer_buffer =
-      SDL_CreateGPUTransferBuffer(device, &transfer_buffer_create_info);
+  SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
+      device, &(SDL_GPUTransferBufferCreateInfo){
+                  .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+                  .size = buffer_size,
+              });
   if (transfer_buffer == nullptr) {
     SDL_Log("Unable to create transfer buffer: %s", SDL_GetError());
     return nullptr;
