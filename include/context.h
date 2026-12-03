@@ -2,9 +2,11 @@
 #define CONTEXT_H
 
 #include <SDL3/SDL.h>
-#include "core/mesh.h"
+#include <SDL3/SDL_stdinc.h>
+#include <core/mesh.h>
 
 struct Context {
+  Uint64 ticks;
   SDL_Window *window;
   SDL_GPUDevice *device;
   SDL_GPUGraphicsPipeline *pipeline;

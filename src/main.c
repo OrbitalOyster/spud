@@ -1,4 +1,6 @@
-#include <stdint.h>
+#include "SDL3/SDL_events.h"
+#include "SDL3/SDL_keycode.h"
+#include "SDL3/SDL_log.h"
 #include <stdlib.h>
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -7,16 +9,10 @@
 #include <context.h>
 #include <core/device.h>
 #include <core/pipeline.h>
+#include <core/sampler.h>
 #include <core/texture.h>
 
 #define MAX_FILENAME 4096
-
-struct SDL_FColor bg_color = {
-    .r = 0.6f,
-    .g = 0.7f,
-    .b = 0.8f,
-    .a = 1.0f,
-};
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
@@ -35,9 +31,14 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
   SDL_Log("GPU: %s", SDL_GetGPUDeviceDriver(context->device));
-
   if (!SDL_ClaimWindowForGPUDevice(context->device, context->window)) {
     SDL_Log("Unable to claim window for device: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  /* Sampler */
+  context->sampler = create_sampler(context->device);
+  if (context->sampler == nullptr) {
+    SDL_Log("Unable to create sampler: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   /* Pipeline */
@@ -46,28 +47,13 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-
-  /* Sampler */
-  context->sampler = SDL_CreateGPUSampler(
-      context->device,
-      &(SDL_GPUSamplerCreateInfo){
-          .min_filter = SDL_GPU_FILTER_NEAREST,
-          .mag_filter = SDL_GPU_FILTER_NEAREST,
-          .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
-          .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-          .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-          .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-      });
-  if (context->sampler == nullptr) {
-    SDL_Log("Unable to create sampler: %s", SDL_GetError());
-  }
-
   /* Texture */
   int w, h;
   context->bricks =
       create_texture(context->device, "assets/textures/bricks.png", &w, &h);
   if (context->bricks == nullptr) {
     SDL_Log("Unable to create texture: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
   }
   SDL_Log("Bricks: %d x %d", w, h);
 
@@ -113,6 +99,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     switch (event->key.key) {
     case SDLK_ESCAPE:
       return SDL_APP_SUCCESS;
+    case SDLK_D:
+      SDL_Log("Pressed D");
     }
   }
   /* Nevermind */
@@ -121,6 +109,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
+  context->ticks = SDL_GetTicks();
   /* Command buffer */
   SDL_GPUCommandBuffer *command_buffer =
       SDL_AcquireGPUCommandBuffer(context->device);
@@ -138,14 +127,21 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
   }
 
   if (swapchain_texture != nullptr) {
-    SDL_GPUColorTargetInfo color_target_info = {
-        .texture = swapchain_texture,
-        .clear_color = bg_color,
-        .load_op = SDL_GPU_LOADOP_CLEAR,
-        .store_op = SDL_GPU_STOREOP_STORE,
-    };
     SDL_GPURenderPass *render_pass =
-        SDL_BeginGPURenderPass(command_buffer, &color_target_info, 1, nullptr);
+        SDL_BeginGPURenderPass(command_buffer,
+                               &(SDL_GPUColorTargetInfo){
+                                   .texture = swapchain_texture,
+                                   .clear_color =
+                                       {
+                                           .r = 0.6f,
+                                           .g = 0.7f,
+                                           .b = 0.8f,
+                                           .a = 1.0f,
+                                       },
+                                   .load_op = SDL_GPU_LOADOP_CLEAR,
+                                   .store_op = SDL_GPU_STOREOP_STORE,
+                               },
+                               1, nullptr);
 
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
 

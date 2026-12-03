@@ -16,6 +16,7 @@ target_sources(${PROJECT_NAME} PRIVATE
   src/core/device.c
   src/core/mesh.c
   src/core/pipeline.c
+  src/core/sampler.c
   src/core/shader.c
   src/core/texture.c
   src/main.c
