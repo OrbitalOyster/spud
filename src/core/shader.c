@@ -1,7 +1,7 @@
 #include <core/shader.h>
 #include <stdio.h>
 
-SDL_GPUShader *load_shader(struct Context *context, char *filename) {
+SDL_GPUShader *load_shader(struct Context *context, char *filename, Uint32 number_of_samplers) {
   /* Deduce shader stage (vertex or fragment) from filename */
   SDL_GPUShaderStage stage;
   if (strstr(filename, ".vert") != nullptr) {
@@ -51,6 +51,7 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename) {
       .entrypoint = entrypoint,
       .format = format,
       .stage = stage,
+      .num_samplers = number_of_samplers,
   };
   SDL_GPUShader *shader = SDL_CreateGPUShader(context->device, &info);
   if (shader == nullptr) {

@@ -12,7 +12,7 @@ SDL_GPUTexture *create_texture(SDL_GPUDevice *device, const char *path, int *w,
   }
   SDL_GPUCopyPass *copy_pass = SDL_BeginGPUCopyPass(command_buffer);
   if (!copy_pass) {
-    SDL_CancelGPUCommandBuffer(command_buffer);
+    SDL_Log("Unable to acquire copy pass: %s", SDL_GetError());
     return nullptr;
   }
   SDL_GPUTexture *result = IMG_LoadGPUTexture(device, copy_pass, path, w, h);

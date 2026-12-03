@@ -47,10 +47,28 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
 
+  /* Sampler */
+  context->sampler = SDL_CreateGPUSampler(
+      context->device,
+      &(SDL_GPUSamplerCreateInfo){
+          .min_filter = SDL_GPU_FILTER_NEAREST,
+          .mag_filter = SDL_GPU_FILTER_NEAREST,
+          .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+          .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+          .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+          .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+      });
+  if (context->sampler == nullptr) {
+    SDL_Log("Unable to create sampler: %s", SDL_GetError());
+  }
+
   /* Texture */
   int w, h;
   context->bricks =
       create_texture(context->device, "assets/textures/bricks.png", &w, &h);
+  if (context->bricks == nullptr) {
+    SDL_Log("Unable to create texture: %s", SDL_GetError());
+  }
   SDL_Log("Bricks: %d x %d", w, h);
 
   /* Actual mesh */
@@ -60,10 +78,14 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
   memcpy(vertices,
          (struct Vertex[]){
-             {-.5f, .5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
-             {-.5f, -.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
-             {.5f, -.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f},
-             {.5f, .5f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f},
+             {/* xyz */ -.5f, .5f, 0.0f, /* rgba */ 1.0f, 1.0f, 1.0f, 1.0f,
+              /* uv */ 0.0f, 0.0f},
+             {/* xyz */ -.5f, -.5f, 0.0f, /* rgba */ 0.0f, 1.0f, 0.0f, 1.0f,
+              /* uv */ 0.0f, 1.0f},
+             {/* xyz */ .5f, -.5f, 0.0f, /* rgba */ 0.0f, 0.0f, 1.0f, 1.0f,
+              /* uv */ 1.0f, 1.0f},
+             {/* xyz */ .5f, .5f, 0.0f, /* rgba */ 1.0f, 0.0f, 1.0f, 1.0f,
+              /* uv */ 1.0f, 0.0f},
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
 
@@ -127,19 +149,28 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
 
+    /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
         &(SDL_GPUBufferBinding){.buffer = context->mesh.vertex_buffer,
                                 .offset = 0},
         1);
+    /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
         &(SDL_GPUBufferBinding){.buffer = context->mesh.index_buffer,
                                 .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->bricks,
+                                        .sampler = context->sampler},
+        1);
+    /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh.number_of_indices,
                                  1, 0, 0, 0);
-
+    /* Done */
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);
   }
@@ -163,6 +194,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 
   free_mesh(context->device, &context->mesh);
 
+  SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->bricks);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 

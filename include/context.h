@@ -8,6 +8,7 @@ struct Context {
   SDL_Window *window;
   SDL_GPUDevice *device;
   SDL_GPUGraphicsPipeline *pipeline;
+  SDL_GPUSampler *sampler;
   SDL_GPUTexture *bricks;
   struct Mesh mesh;
 };

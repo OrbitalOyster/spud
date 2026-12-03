@@ -1,16 +1,15 @@
 #include <core/pipeline.h>
 #include <core/shader.h>
-#include <core/vertex.h>
 
 #define NUMBER_OF_VERTEX_BUFFERS 1
-#define NUMBER_OF_VERTEX_ATTRIBUTES 2
+#define NUMBER_OF_VERTEX_ATTRIBUTES 3
 
 SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
   /* Load shaders */
   SDL_GPUShader *vertex_shader =
-      load_shader(context, "assets/shaders/bin/foo.vert");
+      load_shader(context, "assets/shaders/bin/foo.vert", 0);
   SDL_GPUShader *fragment_shader =
-      load_shader(context, "assets/shaders/bin/foo.frag");
+      load_shader(context, "assets/shaders/bin/foo.frag", 1);
   if (vertex_shader == nullptr || fragment_shader == nullptr) {
     SDL_Log("Unable to load shaders");
     return nullptr;
@@ -44,6 +43,13 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
                           .buffer_slot = 0,
                           .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
                           .offset = sizeof(float) * 3,
+                      },
+                      /* Texture */
+                      {
+                          .location = 2,
+                          .buffer_slot = 0,
+                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
+                          .offset = sizeof(float) * 3 + sizeof(float) * 4,
                       },
                   },
           },
