@@ -1,9 +1,9 @@
 #ifndef SHADER_H
 #define SHADER_H
 
-#include <context.h>
+#include <SDL3/SDL_gpu.h>
 
-SDL_GPUShader *load_shader(struct Context *context, char *filename,
+SDL_GPUShader *load_shader(SDL_GPUDevice *device, char *filename,
                            Uint32 number_of_samplers);
 
 #endif

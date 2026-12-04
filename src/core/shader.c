@@ -1,7 +1,11 @@
+#include <SDL3/SDL_log.h>
 #include <core/shader.h>
 #include <stdio.h>
 
-SDL_GPUShader *load_shader(struct Context *context, char *filename, Uint32 number_of_samplers) {
+#define MAX_FILENAME 4096
+
+SDL_GPUShader *load_shader(SDL_GPUDevice *device, char *filename,
+                           Uint32 number_of_samplers) {
   /* Deduce shader stage (vertex or fragment) from filename */
   SDL_GPUShaderStage stage;
   if (strstr(filename, ".vert") != nullptr) {
@@ -16,7 +20,7 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename, Uint32 numbe
   SDL_GPUShaderFormat format = SDL_GPU_SHADERFORMAT_INVALID;
   char *entrypoint;
   char *extension;
-  SDL_GPUShaderFormat backendFormats = SDL_GetGPUShaderFormats(context->device);
+  SDL_GPUShaderFormat backendFormats = SDL_GetGPUShaderFormats(device);
   if (backendFormats & SDL_GPU_SHADERFORMAT_SPIRV) {
     format = SDL_GPU_SHADERFORMAT_SPIRV;
     extension = ".spv";
@@ -30,11 +34,11 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename, Uint32 numbe
     extension = ".dxil";
     entrypoint = "main";
   } else {
-    SDL_Log("No shaders for %s", SDL_GetGPUDeviceDriver(context->device));
+    SDL_Log("No shaders for %s", SDL_GetGPUDeviceDriver(device));
     return nullptr;
   }
   /* Load shader code */
-  char full_filename[1024];
+  char full_filename[MAX_FILENAME];
   /* TODO: Proper filesystem handling */
   snprintf(full_filename, sizeof(full_filename), "%s%s", filename, extension);
   SDL_Log("Loading shader %s", full_filename);
@@ -53,13 +57,13 @@ SDL_GPUShader *load_shader(struct Context *context, char *filename, Uint32 numbe
       .stage = stage,
       .num_samplers = number_of_samplers,
   };
-  SDL_GPUShader *shader = SDL_CreateGPUShader(context->device, &info);
-  if (shader == nullptr) {
+  SDL_GPUShader *result = SDL_CreateGPUShader(device, &info);
+  if (result == nullptr) {
     SDL_Log("Unable to create shader: %s", SDL_GetError());
     SDL_free(code);
     return nullptr;
   }
   /* Done */
   SDL_free(code);
-  return shader;
+  return result;
 }

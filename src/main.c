@@ -1,6 +1,3 @@
-#include "SDL3/SDL_events.h"
-#include "SDL3/SDL_keycode.h"
-#include "SDL3/SDL_log.h"
 #include <stdlib.h>
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -10,9 +7,8 @@
 #include <core/device.h>
 #include <core/pipeline.h>
 #include <core/sampler.h>
+#include <core/shader.h>
 #include <core/texture.h>
-
-#define MAX_FILENAME 4096
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
@@ -35,16 +31,28 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_Log("Unable to claim window for device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+  /* Load shaders */
+  SDL_GPUShader *vertex_shader =
+      load_shader(context->device, "assets/shaders/bin/foo.vert", 0);
+  SDL_GPUShader *fragment_shader =
+      load_shader(context->device, "assets/shaders/bin/foo.frag", 1);
+  if (vertex_shader == nullptr || fragment_shader == nullptr) {
+    SDL_Log("Unable to load shaders");
+    return SDL_APP_FAILURE;
+  }
+  /* Pipeline */
+  context->pipeline = create_pipeline(context, vertex_shader, fragment_shader);
+  if (context->pipeline == nullptr) {
+    SDL_Log("Unable to create pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  /* Release shaders */
+  SDL_ReleaseGPUShader(context->device, vertex_shader);
+  SDL_ReleaseGPUShader(context->device, fragment_shader);
   /* Sampler */
   context->sampler = create_sampler(context->device);
   if (context->sampler == nullptr) {
     SDL_Log("Unable to create sampler: %s", SDL_GetError());
-    return SDL_APP_FAILURE;
-  }
-  /* Pipeline */
-  context->pipeline = create_pipeline(context);
-  if (context->pipeline == nullptr) {
-    SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   /* Texture */

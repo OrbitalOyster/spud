@@ -1,19 +1,48 @@
+#include "SDL3/SDL_gpu.h"
 #include <core/pipeline.h>
-#include <core/shader.h>
 
 #define NUMBER_OF_VERTEX_BUFFERS 1
 #define NUMBER_OF_VERTEX_ATTRIBUTES 3
 
-SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
-  /* Load shaders */
-  SDL_GPUShader *vertex_shader =
-      load_shader(context, "assets/shaders/bin/foo.vert", 0);
-  SDL_GPUShader *fragment_shader =
-      load_shader(context, "assets/shaders/bin/foo.frag", 1);
-  if (vertex_shader == nullptr || fragment_shader == nullptr) {
-    SDL_Log("Unable to load shaders");
-    return nullptr;
-  }
+/* Vertex attributes */
+const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[3] = {
+    /* Position */
+    {
+        .location = 0,
+        .buffer_slot = 0,
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
+        .offset = 0,
+    },
+    /* Color */
+    {
+        .location = 1,
+        .buffer_slot = 0,
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
+        .offset = sizeof(float) * 3,
+    },
+    /* Texture */
+    {
+        .location = 2,
+        .buffer_slot = 0,
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
+        .offset = sizeof(float) * 3 + sizeof(float) * 4,
+    },
+};
+
+/* Blending */
+const SDL_GPUColorTargetBlendState BLEND_STATE = {
+    .enable_blend = true,
+    .color_blend_op = SDL_GPU_BLENDOP_ADD,
+    .alpha_blend_op = SDL_GPU_BLENDOP_ADD,
+    .src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+    .dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+    .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+    .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+};
+
+SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context,
+                                         SDL_GPUShader *vertex_shader,
+                                         SDL_GPUShader *fragment_shader) {
   /* Pipeline parameters */
   SDL_GPUGraphicsPipelineCreateInfo pipeline_create_info = {
       .vertex_shader = vertex_shader,
@@ -28,30 +57,7 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
                   .instance_step_rate = 0,
               }},
               .num_vertex_attributes = NUMBER_OF_VERTEX_ATTRIBUTES,
-              .vertex_attributes =
-                  (SDL_GPUVertexAttribute[]){
-                      /* Position */
-                      {
-                          .location = 0,
-                          .buffer_slot = 0,
-                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
-                          .offset = 0,
-                      },
-                      /* Color */
-                      {
-                          .location = 1,
-                          .buffer_slot = 0,
-                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
-                          .offset = sizeof(float) * 3,
-                      },
-                      /* Texture */
-                      {
-                          .location = 2,
-                          .buffer_slot = 0,
-                          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-                          .offset = sizeof(float) * 3 + sizeof(float) * 4,
-                      },
-                  },
+              .vertex_attributes = VERTEX_ATTRIBUTES,
           },
       .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
       .rasterizer_state =
@@ -65,20 +71,17 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context) {
               .num_color_targets = 1,
               .color_target_descriptions =
                   (SDL_GPUColorTargetDescription[]){
-                      {.format = SDL_GetGPUSwapchainTextureFormat(
-                           context->device, context->window)}},
+                      {
+                          .format = SDL_GetGPUSwapchainTextureFormat(
+                              context->device, context->window),
+                          .blend_state = BLEND_STATE,
+                      },
+                  },
           },
   };
   /* Create actual pipeline */
   SDL_GPUGraphicsPipeline *result =
       SDL_CreateGPUGraphicsPipeline(context->device, &pipeline_create_info);
-  if (result == nullptr) {
-    SDL_Log("Unable to create pipeline: %s", SDL_GetError());
-    return nullptr;
-  }
-  /* Release shaders */
-  SDL_ReleaseGPUShader(context->device, vertex_shader);
-  SDL_ReleaseGPUShader(context->device, fragment_shader);
   /* Done */
   return result;
 }
