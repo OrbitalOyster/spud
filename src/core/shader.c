@@ -5,7 +5,8 @@
 #define MAX_FILENAME 4096
 
 SDL_GPUShader *load_shader(SDL_GPUDevice *device, char *filename,
-                           Uint32 number_of_samplers) {
+                           Uint32 number_of_samplers,
+                           Uint32 number_of_uniform_buffers) {
   /* Deduce shader stage (vertex or fragment) from filename */
   SDL_GPUShaderStage stage;
   if (strstr(filename, ".vert") != nullptr) {
@@ -49,14 +50,14 @@ SDL_GPUShader *load_shader(SDL_GPUDevice *device, char *filename,
     return nullptr;
   }
   /* Create actual shader */
-  SDL_GPUShaderCreateInfo info = {
-      .code_size = file_size,
-      .code = code,
-      .entrypoint = entrypoint,
-      .format = format,
-      .stage = stage,
-      .num_samplers = number_of_samplers,
-  };
+  SDL_GPUShaderCreateInfo info = {.code_size = file_size,
+                                  .code = code,
+                                  .entrypoint = entrypoint,
+                                  .format = format,
+                                  .stage = stage,
+                                  .num_samplers = number_of_samplers,
+                                  .num_uniform_buffers =
+                                      number_of_uniform_buffers};
   SDL_GPUShader *result = SDL_CreateGPUShader(device, &info);
   if (result == nullptr) {
     SDL_Log("Unable to create shader: %s", SDL_GetError());

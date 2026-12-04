@@ -1,4 +1,8 @@
+#include "SDL3/SDL_log.h"
+#include "SDL3/SDL_stdinc.h"
+#include "cglm/call/vec2.h"
 #include <stdlib.h>
+#include <cglm/call.h>
 
 #define SDL_MAIN_USE_CALLBACKS 1
 #include <SDL3/SDL_main.h>
@@ -12,6 +16,11 @@
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
+
+  vec2 vector = {2.0f, 3.0f};
+  glmc_vec2_normalize(vector);
+  SDL_Log("Vector: %f %f", vector[0], vector[1]);
+
   struct Context *context = calloc(1, sizeof(struct Context));
   *appstate = context;
   /* Window */
@@ -33,9 +42,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   }
   /* Load shaders */
   SDL_GPUShader *vertex_shader =
-      load_shader(context->device, "assets/shaders/bin/foo.vert", 0);
+      load_shader(context->device, "assets/shaders/bin/foo.vert", 0, 1);
   SDL_GPUShader *fragment_shader =
-      load_shader(context->device, "assets/shaders/bin/foo.frag", 1);
+      load_shader(context->device, "assets/shaders/bin/foo.frag", 1, 0);
   if (vertex_shader == nullptr || fragment_shader == nullptr) {
     SDL_Log("Unable to load shaders");
     return SDL_APP_FAILURE;
@@ -66,8 +75,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Bricks: %d x %d", w, h);
 
   /* Actual mesh */
-  const int NUMBER_OF_VERTICES = 4;
-  const int NUMBER_OF_INDICES = 6;
+  const Uint32 NUMBER_OF_VERTICES = 4;
+  const Uint32 NUMBER_OF_INDICES = 6;
 
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
   memcpy(vertices,
@@ -171,6 +180,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         &(SDL_GPUTextureSamplerBinding){.texture = context->bricks,
                                         .sampler = context->sampler},
         1);
+
+    /* Uniforms */
+    float mvp[16] = {
+	    1.0f, 0.0f, 0.0f, 0.0f,
+	    0.0f, 1.0f, 0.0f, 0.0f,
+	    0.0f, 0.0f, 1.0f, 0.0f,
+	    0.0f, 0.0f, 0.0f, 1.0f,
+    };
+    SDL_PushGPUFragmentUniformData(command_buffer, 0, &mvp, sizeof(mvp));
+
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh.number_of_indices,
                                  1, 0, 0, 0);

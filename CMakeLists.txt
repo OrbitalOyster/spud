@@ -13,13 +13,22 @@ include_directories(include)
 
 # Sources
 target_sources(${PROJECT_NAME} PRIVATE
-  src/core/device.c
-  src/core/mesh.c
-  src/core/pipeline.c
-  src/core/sampler.c
-  src/core/shader.c
-  src/core/texture.c
-  src/main.c
+		src/core/device.c
+		src/core/mesh.c
+		src/core/pipeline.c
+		src/core/sampler.c
+		src/core/shader.c
+		src/core/texture.c
+		src/main.c
+)
+
+target_compile_options(${PROJECT_NAME} PRIVATE
+		-Wall
+		-Wextra
+		-Wpedantic
+		-Wconversion
+		-Wsign-conversion
+		-Wshadow
 )
 
 # Dependencies
@@ -27,27 +36,35 @@ include(FetchContent)
 
 # libyaml
 FetchContent_Declare(
-  libyaml
-  GIT_REPOSITORY https://github.com/yaml/libyaml
-  GIT_TAG master
+		libyaml
+		GIT_REPOSITORY https://github.com/yaml/libyaml
+		GIT_TAG master
 )
 FetchContent_MakeAvailable(libyaml)
 
+# cglm
+FetchContent_Declare(
+		cglm
+		GIT_REPOSITORY https://github.com/recp/cglm
+		GIT_TAG master
+)
+FetchContent_MakeAvailable(cglm)
+
 # SDL
 FetchContent_Declare(
-    SDL3
-    GIT_REPOSITORY https://github.com/libsdl-org/SDL
-    GIT_TAG main
-    GIT_SHALLOW TRUE
+				SDL3
+				GIT_REPOSITORY https://github.com/libsdl-org/SDL
+				GIT_TAG main
+				GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(SDL3)
 
 # SDL image
 FetchContent_Declare(
-    SDL3_image
-    GIT_REPOSITORY https://github.com/libsdl-org/SDL_image
-    GIT_TAG main
-    GIT_SHALLOW TRUE
+				SDL3_image
+				GIT_REPOSITORY https://github.com/libsdl-org/SDL_image
+				GIT_TAG main
+				GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(SDL3_image)
 
@@ -56,8 +73,9 @@ file(MAKE_DIRECTORY build)
 
 # Link libraries
 target_link_libraries(
-  ${PROJECT_NAME} PRIVATE
-  yaml
-  SDL3::SDL3-static
-  SDL3_image::SDL3_image-static
+		${PROJECT_NAME} PRIVATE
+		yaml
+		cglm
+		SDL3::SDL3-static
+		SDL3_image::SDL3_image-static
 )
