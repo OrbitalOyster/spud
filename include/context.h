@@ -8,11 +8,13 @@
 struct Context {
   Uint64 ticks;
   SDL_Window *window;
+  int window_width, window_height;
   SDL_GPUDevice *device;
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUSampler *sampler;
   SDL_GPUTexture *bricks;
   struct Mesh mesh;
+  bool a_pressed, d_pressed;
   float my_var;
 };
 

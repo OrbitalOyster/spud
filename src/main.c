@@ -1,12 +1,8 @@
-#include "SDL3/SDL_log.h"
-#include "SDL3/SDL_video.h"
-#include "cglm/call/affine.h"
-#include "cglm/types.h"
-#include "cglm/util.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
 #include <cglm/call.h>
+#include <cglm/util.h>
 #include <context.h>
 #include <core/device.h>
 #include <core/pipeline.h>
@@ -15,13 +11,16 @@
 #include <core/texture.h>
 #include <stdlib.h>
 
-SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
+SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
+                          [[maybe_unused]] char *argv[]) {
   SDL_Log("Initializing...");
   struct Context *context = calloc(1, sizeof(struct Context));
   context->my_var = 0.0f;
   *appstate = context;
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
+  SDL_GetWindowSize(context->window, &context->window_width,
+                    &context->window_height);
   if (context->window == nullptr) {
     SDL_Log("Unable to create window: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -32,11 +31,31 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_Log("Unable to create device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
   SDL_Log("GPU: %s", SDL_GetGPUDeviceDriver(context->device));
   if (!SDL_ClaimWindowForGPUDevice(context->device, context->window)) {
     SDL_Log("Unable to claim window for device: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
+  /* Enable/disable vsync */
+  SDL_GPUPresentMode present_mode = SDL_GPU_PRESENTMODE_VSYNC;
+  /* Uncapped fps */
+  if (SDL_WindowSupportsGPUPresentMode(context->device, context->window,
+                                       SDL_GPU_PRESENTMODE_IMMEDIATE))
+    /* Uncapped fps */
+    present_mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
+  else if (SDL_WindowSupportsGPUPresentMode(context->device, context->window,
+                                            SDL_GPU_PRESENTMODE_MAILBOX))
+    /* Uncapped fps without tearing (better) */
+    present_mode = SDL_GPU_PRESENTMODE_MAILBOX;
+
+  /* Set mode */
+  if (!SDL_SetGPUSwapchainParameters(context->device, context->window,
+                                     SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
+                                     present_mode))
+    SDL_Log("Unable to set swapchain present mode: %s", SDL_GetError());
+
   /* Load shaders */
   SDL_GPUShader *vertex_shader =
       load_shader(context->device, "assets/shaders/bin/foo.vert", 0, 1);
@@ -111,32 +130,60 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 }
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
-struct Context *context = (struct Context *)appstate;
-  /* On exit request */
-  if (event->type == SDL_EVENT_QUIT)
+  struct Context *context = (struct Context *)appstate;
+  switch (event->type) {
+    /* On exit request */
+  case SDL_EVENT_QUIT:
     return SDL_APP_SUCCESS;
-  /* On key down */
-  if (event->type == SDL_EVENT_KEY_DOWN) {
+  case SDL_EVENT_WINDOW_RESIZED:
+    context->window_width = event->window.data1;
+    context->window_height = event->window.data2;
+    SDL_Log("Window size set to %dx%d", context->window_width,
+            context->window_height);
+    break;
+    /* On key down */
+  case SDL_EVENT_KEY_DOWN:
     switch (event->key.key) {
     case SDLK_ESCAPE:
       return SDL_APP_SUCCESS;
     case SDLK_A:
-      SDL_Log("Pressed A");
-      context->my_var -= .1f;
+      context->a_pressed = true;
       break;
     case SDLK_D:
-      SDL_Log("Pressed D");
-      context->my_var += .1f;
+      context->d_pressed = true;
       break;
     }
+    break;
+    /* On key up */
+  case SDL_EVENT_KEY_UP:
+    switch (event->key.key) {
+    case SDLK_A:
+      context->a_pressed = false;
+      break;
+    case SDLK_D:
+      context->d_pressed = false;
+      break;
+    }
+    break;
   }
   /* Nevermind */
   return SDL_APP_CONTINUE;
 }
 
+void tick(struct Context *context, Uint64 delta) {
+  if (context->a_pressed)
+    context->my_var -= .01f * (float)delta;
+  if (context->d_pressed)
+    context->my_var += .01f * (float)delta;
+  // SDL_Log("delta: %f", (float)delta);
+}
+
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
-  context->ticks = SDL_GetTicks();
+
+  Uint64 ticks = SDL_GetTicks();
+  tick(context, ticks - context->ticks);
+  context->ticks = ticks;
   /* Command buffer */
   SDL_GPUCommandBuffer *command_buffer =
       SDL_AcquireGPUCommandBuffer(context->device);
@@ -197,17 +244,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     glmc_translate_x(model, context->my_var);
 
     mat4 view;
-    vec3 camera_position = {0.0f, 0.0f, 5.0f};
+    vec3 camera_position = {0.0f, 0.0f, 4.0f};
     vec3 camera_direction = {0.0f, 0.0f, -1.0f};
     vec3 camera_up = {0.0f, 1.0f, 0.0f};
     glmc_look(camera_position, camera_direction, camera_up, view);
 
     mat4 projection;
     glmc_mat4_identity(projection);
-    int w, h;
-    SDL_GetWindowSize(context->window, &w, &h);
-    glmc_perspective(glm_rad(75.0f), (float)w / (float)h, 0.1f, 100.0f,
-                     projection);
+    glmc_perspective(glm_rad(75.0f),
+                     (float)context->window_width /
+                         (float)context->window_height,
+                     0.1f, 100.0f, projection);
 
     mat4 mvp;
     glmc_mul(projection, view, view);
