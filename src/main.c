@@ -88,9 +88,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
               /* uv */ 1.0f, 0.0f},
 
              {/* xyz */ 1.0f, -1.0f, -1.0f, /* rgba */ 0.0f, 1.0f, 1.0f, 1.0f,
-              /* uv */ 1.0f, 1.0f},
+              /* uv */ 2.0f, 1.0f},
              {/* xyz */ 1.0f, 1.0f, -1.0f, /* rgba */ 1.0f, 1.0f, 0.0f, 1.0f,
-              /* uv */ 1.0f, 0.0f},
+              /* uv */ 2.0f, 0.0f},
 
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
