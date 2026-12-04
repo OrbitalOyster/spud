@@ -1,27 +1,24 @@
 #include "SDL3/SDL_log.h"
-#include "SDL3/SDL_stdinc.h"
-#include "cglm/call/vec2.h"
-#include <stdlib.h>
-#include <cglm/call.h>
-
+#include "SDL3/SDL_video.h"
+#include "cglm/call/affine.h"
+#include "cglm/types.h"
+#include "cglm/util.h"
 #define SDL_MAIN_USE_CALLBACKS 1
-#include <SDL3/SDL_main.h>
 
+#include <SDL3/SDL_main.h>
+#include <cglm/call.h>
 #include <context.h>
 #include <core/device.h>
 #include <core/pipeline.h>
 #include <core/sampler.h>
 #include <core/shader.h>
 #include <core/texture.h>
+#include <stdlib.h>
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Initializing...");
-
-  vec2 vector = {2.0f, 3.0f};
-  glmc_vec2_normalize(vector);
-  SDL_Log("Vector: %f %f", vector[0], vector[1]);
-
   struct Context *context = calloc(1, sizeof(struct Context));
+  context->my_var = 0.0f;
   *appstate = context;
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
@@ -75,25 +72,31 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
   SDL_Log("Bricks: %d x %d", w, h);
 
   /* Actual mesh */
-  const Uint32 NUMBER_OF_VERTICES = 4;
-  const Uint32 NUMBER_OF_INDICES = 6;
+  const Uint32 NUMBER_OF_VERTICES = 6;
+  const Uint32 NUMBER_OF_INDICES = 12;
 
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
   memcpy(vertices,
          (struct Vertex[]){
-             {/* xyz */ -.5f, .5f, 0.0f, /* rgba */ 1.0f, 1.0f, 1.0f, 1.0f,
+             {/* xyz */ -1.0f, 1.0f, 0.0f, /* rgba */ 1.0f, 1.0f, 1.0f, 1.0f,
               /* uv */ 0.0f, 0.0f},
-             {/* xyz */ -.5f, -.5f, 0.0f, /* rgba */ 0.0f, 1.0f, 0.0f, 1.0f,
+             {/* xyz */ -1.0f, -1.0f, 0.0f, /* rgba */ 0.0f, 1.0f, 0.0f, 1.0f,
               /* uv */ 0.0f, 1.0f},
-             {/* xyz */ .5f, -.5f, 0.0f, /* rgba */ 0.0f, 0.0f, 1.0f, 1.0f,
+             {/* xyz */ 1.0f, -1.0f, 0.0f, /* rgba */ 0.0f, 0.0f, 1.0f, 1.0f,
               /* uv */ 1.0f, 1.0f},
-             {/* xyz */ .5f, .5f, 0.0f, /* rgba */ 1.0f, 0.0f, 1.0f, 1.0f,
+             {/* xyz */ 1.0f, 1.0f, 0.0f, /* rgba */ 1.0f, 0.0f, 1.0f, 1.0f,
               /* uv */ 1.0f, 0.0f},
+
+             {/* xyz */ 1.0f, -1.0f, -1.0f, /* rgba */ 0.0f, 1.0f, 1.0f, 1.0f,
+              /* uv */ 1.0f, 1.0f},
+             {/* xyz */ 1.0f, 1.0f, -1.0f, /* rgba */ 1.0f, 1.0f, 0.0f, 1.0f,
+              /* uv */ 1.0f, 0.0f},
+
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
 
   Uint32 *indices = calloc(NUMBER_OF_INDICES, sizeof(Uint32));
-  memcpy(indices, (Uint32[]){0, 1, 2, 2, 3, 0},
+  memcpy(indices, (Uint32[]){0, 1, 2, 2, 3, 0, 3, 2, 4, 4, 5, 3},
          NUMBER_OF_INDICES * sizeof(Uint32));
 
   context->mesh = (struct Mesh){
@@ -108,6 +111,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
 }
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
+struct Context *context = (struct Context *)appstate;
   /* On exit request */
   if (event->type == SDL_EVENT_QUIT)
     return SDL_APP_SUCCESS;
@@ -116,8 +120,14 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     switch (event->key.key) {
     case SDLK_ESCAPE:
       return SDL_APP_SUCCESS;
+    case SDLK_A:
+      SDL_Log("Pressed A");
+      context->my_var -= .1f;
+      break;
     case SDLK_D:
       SDL_Log("Pressed D");
+      context->my_var += .1f;
+      break;
     }
   }
   /* Nevermind */
@@ -182,12 +192,27 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         1);
 
     /* Uniforms */
-    float mvp[16] = {
-	    1.0f, 0.0f, 0.0f, 0.0f,
-	    0.0f, 1.0f, 0.0f, 0.0f,
-	    0.0f, 0.0f, 1.0f, 0.0f,
-	    0.0f, 0.0f, 0.0f, 1.0f,
-    };
+    mat4 model;
+    glmc_mat4_identity(model);
+    glmc_translate_x(model, context->my_var);
+
+    mat4 view;
+    vec3 camera_position = {0.0f, 0.0f, 5.0f};
+    vec3 camera_direction = {0.0f, 0.0f, -1.0f};
+    vec3 camera_up = {0.0f, 1.0f, 0.0f};
+    glmc_look(camera_position, camera_direction, camera_up, view);
+
+    mat4 projection;
+    glmc_mat4_identity(projection);
+    int w, h;
+    SDL_GetWindowSize(context->window, &w, &h);
+    glmc_perspective(glm_rad(75.0f), (float)w / (float)h, 0.1f, 100.0f,
+                     projection);
+
+    mat4 mvp;
+    glmc_mul(projection, view, view);
+    glmc_mul(view, model, mvp);
+
     SDL_PushGPUFragmentUniformData(command_buffer, 0, &mvp, sizeof(mvp));
 
     /* Draw call */

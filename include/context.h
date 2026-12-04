@@ -13,6 +13,7 @@ struct Context {
   SDL_GPUSampler *sampler;
   SDL_GPUTexture *bricks;
   struct Mesh mesh;
+  float my_var;
 };
 
 #endif

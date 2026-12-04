@@ -20,7 +20,7 @@ struct Output
 Output main(Input input)
 {
 	Output output;
-    output.Position = mul(float4(input.Position, 1.0f), mvp);
+    output.Position = mul(mvp, float4(input.Position, 1.0f));
 	output.Color = input.Color;
 	output.TexCoord = input.TexCoord;
 	return output;
