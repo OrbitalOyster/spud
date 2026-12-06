@@ -1,11 +1,10 @@
-#include "SDL3/SDL_gpu.h"
 #include <core/pipeline.h>
 
 #define NUMBER_OF_VERTEX_BUFFERS 1
-#define NUMBER_OF_VERTEX_ATTRIBUTES 3
+#define NUMBER_OF_VERTEX_ATTRIBUTES 2
 
 /* Vertex attributes */
-const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[3] = {
+const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[NUMBER_OF_VERTEX_ATTRIBUTES] = {
     /* Position */
     {
         .location = 0,
@@ -13,19 +12,12 @@ const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[3] = {
         .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
         .offset = 0,
     },
-    /* Color */
+    /* Texture */
     {
         .location = 1,
         .buffer_slot = 0,
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4,
-        .offset = sizeof(float) * 3,
-    },
-    /* Texture */
-    {
-        .location = 2,
-        .buffer_slot = 0,
         .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-        .offset = sizeof(float) * 3 + sizeof(float) * 4,
+        .offset = sizeof(float) * 3,
     },
 };
 

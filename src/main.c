@@ -1,6 +1,3 @@
-#include "SDL3/SDL_log.h"
-#include "cglm/call/affine.h"
-#include "cglm/types.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -63,7 +60,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   SDL_GPUShader *vertex_shader =
       load_shader(context->device, "assets/shaders/bin/foo.vert", 0, 1);
   SDL_GPUShader *fragment_shader =
-      load_shader(context->device, "assets/shaders/bin/foo.frag", 1, 0);
+      load_shader(context->device, "assets/shaders/bin/foo.frag", 1, 1);
   if (vertex_shader == nullptr || fragment_shader == nullptr) {
     SDL_Log("Unable to load shaders");
     return SDL_APP_FAILURE;
@@ -100,19 +97,12 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
   memcpy(vertices,
          (struct Vertex[]){
-             {/* xyz */ -1.0f, 1.0f, 0.0f, /* rgba */ 1.0f, 1.0f, 1.0f, 1.0f,
-              /* uv */ 0.0f, 0.0f},
-             {/* xyz */ -1.0f, -1.0f, 0.0f, /* rgba */ 0.0f, 1.0f, 0.0f, 1.0f,
-              /* uv */ 0.0f, 1.0f},
-             {/* xyz */ 1.0f, -1.0f, 0.0f, /* rgba */ 0.0f, 0.0f, 1.0f, 1.0f,
-              /* uv */ 1.0f, 1.0f},
-             {/* xyz */ 1.0f, 1.0f, 0.0f, /* rgba */ 1.0f, 0.0f, 1.0f, 1.0f,
-              /* uv */ 1.0f, 0.0f},
-
-             {/* xyz */ 1.0f, -1.0f, -1.0f, /* rgba */ 0.0f, 1.0f, 1.0f, 1.0f,
-              /* uv */ 2.0f, 1.0f},
-             {/* xyz */ 1.0f, 1.0f, -1.0f, /* rgba */ 1.0f, 1.0f, 0.0f, 1.0f,
-              /* uv */ 2.0f, 0.0f},
+             {/* xyz */ -1.0f, 1.0f, 0.0f, /* uv */ 0.0f, 0.0f},
+             {/* xyz */ -1.0f, -1.0f, 0.0f, /* uv */ 0.0f, 1.0f},
+             {/* xyz */ 1.0f, -1.0f, 0.0f, /* uv */ 1.0f, 1.0f},
+             {/* xyz */ 1.0f, 1.0f, 0.0f, /* uv */ 1.0f, 0.0f},
+             {/* xyz */ 1.0f, -1.0f, -1.0f, /* uv */ 2.0f, 1.0f},
+             {/* xyz */ 1.0f, 1.0f, -1.0f, /* uv */ 2.0f, 0.0f},
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
 
@@ -251,9 +241,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                         .sampler = context->sampler},
         1);
 
-    /* Uniforms */
-    // glmc_translate_x(context->mesh.model, context->my_var);
-
+    /* Vertex uniforms */
     mat4 view;
     vec3 camera_position = {0.0f, 0.0f, 4.0f};
     vec3 camera_direction = {0.0f, 0.0f, -1.0f};
@@ -270,8 +258,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     mat4 mvp;
     glmc_mul(projection, view, view);
     glmc_mul(view, context->mesh.model, mvp);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &mvp, sizeof(mvp));
 
-    SDL_PushGPUFragmentUniformData(command_buffer, 0, &mvp, sizeof(mvp));
+    /* Fragment uniforms */
+    vec4 tint = {0.5f, 1.0f, 0.5f, 1.0f};
+    SDL_PushGPUFragmentUniformData(command_buffer, 0, &tint, sizeof(tint));
 
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh.number_of_indices,
