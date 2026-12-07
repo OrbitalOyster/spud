@@ -91,7 +91,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   SDL_Log("Crate: %d x %d", w, h);
 
   /* Actual mesh */
-  constexpr Uint32 NUMBER_OF_VERTICES = 8;
+  constexpr Uint32 NUMBER_OF_VERTICES = 12;
   constexpr Uint32 NUMBER_OF_INDICES = 36;
 
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
@@ -107,6 +107,11 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
              {/* xyz */ 0.5f, 0.5f, -0.5f, /* uv */ 2.0f, 0.0f},
              {/* xyz */ 0.5f, -0.5f, -0.5f, /* uv */ 2.0f, 1.0f},
              {/* xyz */ -0.5f, -0.5f, -0.5f, /* uv */ 1.0f, 1.0f},
+             /* Duplicates for proper textures */
+             {/* xyz */ -0.5f, 0.5f, -0.5f, /* uv */ 0.0f, 1.0f}, /* 8 */
+             {/* xyz */ 0.5f, 0.5f, -0.5f, /* uv */ 1.0f, 1.0f}, /* 9 */
+             {/* xyz */ 0.5f, -0.5f, -0.5f, /* uv */ 1.0f, 0.0f}, /* 10 */
+             {/* xyz */ -0.5f, -0.5f, -0.5f, /* uv */ 0.0f, 0.0f}, /* 11 */
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
 
@@ -114,7 +119,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   memcpy(indices,
          (Uint32[]){
              0, 2, 1, 0, 3, 2, 1, 6, 5, 1, 2, 6, 5, 7, 4, 5, 6, 7,
-             4, 3, 0, 4, 7, 3, 4, 1, 5, 4, 0, 1, 3, 6, 2, 3, 7, 6,
+             4, 3, 0, 4, 7, 3, 8, 1, 9, 8, 0, 1, 3, 10, 2, 3, 11, 10,
          },
          NUMBER_OF_INDICES * sizeof(Uint32));
 
@@ -259,7 +264,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* Vertex uniforms */
     mat4 view;
-    vec3 camera_position = {0.0f, 0.0f, 4.0f};
+    vec3 camera_position = {0.0f, 0.0f, 2.0f};
     vec3 camera_direction = {0.0f, 0.0f, -1.0f};
     vec3 camera_up = {0.0f, 1.0f, 0.0f};
     glmc_look(camera_position, camera_direction, camera_up, view);

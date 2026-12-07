@@ -1,9 +1,9 @@
 #ifndef MESH_H
 #define MESH_H
 
-#include "cglm/types.h"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
+#include <cglm/types.h>
 #include <core/vertex.h>
 
 struct Mesh {
