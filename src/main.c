@@ -1,4 +1,5 @@
-#include "core/test_crate.h"
+#include "cglm/types.h"
+#include "core/camera.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -9,6 +10,7 @@
 #include <core/pipeline.h>
 #include <core/sampler.h>
 #include <core/shader.h>
+#include <core/test_crate.h>
 #include <core/texture.h>
 #include <stdlib.h>
 
@@ -90,11 +92,12 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   SDL_Log("Crate: %d x %d", w, h);
-
   /* Actual mesh */
   context->mesh = create_test_crate_mesh();
   upload_mesh(context->device, context->mesh);
-
+  /* Default camera */
+  context->camera = create_camera();
+  context->camera->position[2] = 2.0f;
   return SDL_APP_CONTINUE;
 }
 
@@ -127,6 +130,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     case SDLK_E:
       context->e_pressed = true;
       break;
+    case SDLK_F:
+      vec3 center = {0.0f, 0.0f, 0.0f};
+      camera_look_at(context->camera, center);
+      break;
     }
     break;
     /* On key up */
@@ -153,9 +160,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 void tick(struct Context *context, Uint64 delta) {
   if (context->a_pressed)
-    glmc_translate_x(context->mesh->model, -0.01f * (float)delta);
+    context->camera->position[0] -= 0.01f * (float)delta;
   if (context->d_pressed)
-    glmc_translate_x(context->mesh->model, 0.01f * (float)delta);
+    context->camera->position[0] += 0.01f * (float)delta;
   if (context->q_pressed)
     glmc_rotate(context->mesh->model, 0.005f * (float)delta,
                 (vec3){0.0f, 1.0f, 0.0f});
@@ -225,22 +232,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         1);
 
     /* Vertex uniforms */
-    mat4 view;
-    vec3 camera_position = {0.0f, 0.0f, 2.0f};
-    vec3 camera_direction = {0.0f, 0.0f, -1.0f};
-    vec3 camera_up = {0.0f, 1.0f, 0.0f};
-    glmc_look(camera_position, camera_direction, camera_up, view);
-
-    mat4 projection;
-    glmc_mat4_identity(projection);
-    glmc_perspective(glm_rad(75.0f),
-                     (float)context->window_width /
-                         (float)context->window_height,
-                     0.1f, 100.0f, projection);
-
     mat4 mvp;
-    glmc_mul(projection, view, view);
-    glmc_mul(view, context->mesh->model, mvp);
+    get_mvp(context->camera,
+            (float)context->window_width / (float)context->window_height,
+            context->mesh->model, &mvp);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &mvp, sizeof(mvp));
 
     /* Fragment uniforms */

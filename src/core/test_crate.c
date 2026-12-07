@@ -1,8 +1,8 @@
 #include <cglm/call/mat4.h>
+#include <cglm/types.h>
 #include <core/test_crate.h>
 #include <core/vertex.h>
 #include <stdlib.h>
-#include <cglm/types.h>
 
 constexpr Uint32 NUMBER_OF_VERTICES = 12;
 constexpr Uint32 NUMBER_OF_INDICES = 36;

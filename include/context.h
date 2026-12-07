@@ -12,6 +12,7 @@ struct Context {
   SDL_GPUDevice *device;
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUSampler *sampler;
+  struct Camera *camera;
   SDL_GPUTexture *crate;
   struct Mesh *mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;

@@ -9,18 +9,17 @@ SDL_GPUShader *load_shader(SDL_GPUDevice *device, char *filename,
                            Uint32 number_of_uniform_buffers) {
   /* Deduce shader stage (vertex or fragment) from filename */
   SDL_GPUShaderStage stage;
-  if (strstr(filename, ".vert") != nullptr) {
+  if (strstr(filename, ".vert") != nullptr)
     stage = SDL_GPU_SHADERSTAGE_VERTEX;
-  } else if (strstr(filename, ".frag") != nullptr) {
+  else if (strstr(filename, ".frag") != nullptr)
     stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-  } else {
+  else {
     SDL_Log("Invalid shader filename: %s", filename);
     return nullptr;
   }
   /* Deduce format, entrypoint, file extension */
   SDL_GPUShaderFormat format = SDL_GPU_SHADERFORMAT_INVALID;
-  char *entrypoint;
-  char *extension;
+  char *entrypoint, *extension;
   SDL_GPUShaderFormat backendFormats = SDL_GetGPUShaderFormats(device);
   if (backendFormats & SDL_GPU_SHADERFORMAT_SPIRV) {
     format = SDL_GPU_SHADERFORMAT_SPIRV;
