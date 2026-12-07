@@ -1,3 +1,4 @@
+#include "core/test_crate.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -91,47 +92,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   SDL_Log("Crate: %d x %d", w, h);
 
   /* Actual mesh */
-  constexpr Uint32 NUMBER_OF_VERTICES = 12;
-  constexpr Uint32 NUMBER_OF_INDICES = 36;
-
-  struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
-  memcpy(vertices,
-         (struct Vertex[]){
-             /* Front side */
-             {/* xyz */ -0.5f, 0.5f, 0.5f, /* uv */ 0.0f, 0.0f},
-             {/* xyz */ 0.5f, 0.5f, 0.5f, /* uv */ 1.0f, 0.0f},
-             {/* xyz */ 0.5f, -0.5f, 0.5f, /* uv */ 1.0f, 1.0f},
-             {/* xyz */ -0.5f, -0.5f, 0.5f, /* uv */ 0.0f, 1.0f},
-             /* Back side */
-             {/* xyz */ -0.5f, 0.5f, -0.5f, /* uv */ 1.0f, 0.0f},
-             {/* xyz */ 0.5f, 0.5f, -0.5f, /* uv */ 2.0f, 0.0f},
-             {/* xyz */ 0.5f, -0.5f, -0.5f, /* uv */ 2.0f, 1.0f},
-             {/* xyz */ -0.5f, -0.5f, -0.5f, /* uv */ 1.0f, 1.0f},
-             /* Duplicates for proper textures */
-             {/* xyz */ -0.5f, 0.5f, -0.5f, /* uv */ 0.0f, 1.0f}, /* 8 */
-             {/* xyz */ 0.5f, 0.5f, -0.5f, /* uv */ 1.0f, 1.0f}, /* 9 */
-             {/* xyz */ 0.5f, -0.5f, -0.5f, /* uv */ 1.0f, 0.0f}, /* 10 */
-             {/* xyz */ -0.5f, -0.5f, -0.5f, /* uv */ 0.0f, 0.0f}, /* 11 */
-         },
-         NUMBER_OF_VERTICES * sizeof(struct Vertex));
-
-  Uint32 *indices = calloc(NUMBER_OF_INDICES, sizeof(Uint32));
-  memcpy(indices,
-         (Uint32[]){
-             0, 2, 1, 0, 3, 2, 1, 6, 5, 1, 2, 6, 5, 7, 4, 5, 6, 7,
-             4, 3, 0, 4, 7, 3, 8, 1, 9, 8, 0, 1, 3, 10, 2, 3, 11, 10,
-         },
-         NUMBER_OF_INDICES * sizeof(Uint32));
-
-  context->mesh = (struct Mesh){
-      .number_of_vertices = NUMBER_OF_VERTICES,
-      .vertices = vertices,
-      .number_of_indices = NUMBER_OF_INDICES,
-      .indices = indices,
-  };
-
-  glmc_mat4_identity(context->mesh.model);
-  upload_mesh(context->device, &context->mesh);
+  context->mesh = create_test_crate_mesh();
+  upload_mesh(context->device, context->mesh);
 
   return SDL_APP_CONTINUE;
 }
@@ -191,14 +153,14 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 void tick(struct Context *context, Uint64 delta) {
   if (context->a_pressed)
-    glmc_translate_x(context->mesh.model, -0.01f * (float)delta);
+    glmc_translate_x(context->mesh->model, -0.01f * (float)delta);
   if (context->d_pressed)
-    glmc_translate_x(context->mesh.model, 0.01f * (float)delta);
+    glmc_translate_x(context->mesh->model, 0.01f * (float)delta);
   if (context->q_pressed)
-    glmc_rotate(context->mesh.model, 0.01f * (float)delta,
+    glmc_rotate(context->mesh->model, 0.005f * (float)delta,
                 (vec3){0.0f, 1.0f, 0.0f});
   if (context->e_pressed)
-    glmc_rotate(context->mesh.model, 0.01f * (float)delta,
+    glmc_rotate(context->mesh->model, 0.005f * (float)delta,
                 (vec3){1.0f, 0.0f, 0.0f});
 }
 
@@ -246,13 +208,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->mesh.vertex_buffer,
+        &(SDL_GPUBufferBinding){.buffer = context->mesh->vertex_buffer,
                                 .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->mesh.index_buffer,
+        &(SDL_GPUBufferBinding){.buffer = context->mesh->index_buffer,
                                 .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
@@ -278,7 +240,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     mat4 mvp;
     glmc_mul(projection, view, view);
-    glmc_mul(view, context->mesh.model, mvp);
+    glmc_mul(view, context->mesh->model, mvp);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &mvp, sizeof(mvp));
 
     /* Fragment uniforms */
@@ -287,7 +249,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_PushGPUFragmentUniformData(command_buffer, 0, &tint, sizeof(tint));
 
     /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh.number_of_indices,
+    SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh->number_of_indices,
                                  1, 0, 0, 0);
     /* Done */
     SDL_EndGPURenderPass(render_pass);
@@ -311,7 +273,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
-  free_mesh(context->device, &context->mesh);
+  free_mesh(context->device, context->mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->crate);

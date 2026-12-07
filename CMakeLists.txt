@@ -19,6 +19,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/sampler.c
 		src/core/shader.c
 		src/core/texture.c
+		src/core/test_crate.c
 		src/main.c
 )
 

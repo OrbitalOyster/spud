@@ -13,7 +13,7 @@ struct Context {
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUSampler *sampler;
   SDL_GPUTexture *crate;
-  struct Mesh mesh;
+  struct Mesh *mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };

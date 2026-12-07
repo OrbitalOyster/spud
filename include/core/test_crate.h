@@ -1,4 +1,8 @@
 #ifndef TEST_CRATE_H
 #define TEST_CRATE_H
 
+#include <core/mesh.h>
+
+struct Mesh *create_test_crate_mesh();
+
 #endif
