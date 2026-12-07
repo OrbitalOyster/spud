@@ -82,32 +82,40 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   }
   /* Texture */
   int w, h;
-  context->bricks =
-      create_texture(context->device, "assets/textures/bricks.png", &w, &h);
-  if (context->bricks == nullptr) {
+  context->crate =
+      create_texture(context->device, "assets/textures/crate.png", &w, &h);
+  if (context->crate == nullptr) {
     SDL_Log("Unable to create texture: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  SDL_Log("Bricks: %d x %d", w, h);
+  SDL_Log("Crate: %d x %d", w, h);
 
   /* Actual mesh */
-  const Uint32 NUMBER_OF_VERTICES = 6;
-  const Uint32 NUMBER_OF_INDICES = 12;
+  constexpr Uint32 NUMBER_OF_VERTICES = 8;
+  constexpr Uint32 NUMBER_OF_INDICES = 36;
 
   struct Vertex *vertices = calloc(NUMBER_OF_VERTICES, sizeof(struct Vertex));
   memcpy(vertices,
          (struct Vertex[]){
-             {/* xyz */ -1.0f, 1.0f, 0.0f, /* uv */ 0.0f, 0.0f},
-             {/* xyz */ -1.0f, -1.0f, 0.0f, /* uv */ 0.0f, 1.0f},
-             {/* xyz */ 1.0f, -1.0f, 0.0f, /* uv */ 1.0f, 1.0f},
-             {/* xyz */ 1.0f, 1.0f, 0.0f, /* uv */ 1.0f, 0.0f},
-             {/* xyz */ 1.0f, -1.0f, -1.0f, /* uv */ 2.0f, 1.0f},
-             {/* xyz */ 1.0f, 1.0f, -1.0f, /* uv */ 2.0f, 0.0f},
+             /* Front side */
+             {/* xyz */ -0.5f, 0.5f, 0.5f, /* uv */ 0.0f, 0.0f},
+             {/* xyz */ 0.5f, 0.5f, 0.5f, /* uv */ 1.0f, 0.0f},
+             {/* xyz */ 0.5f, -0.5f, 0.5f, /* uv */ 1.0f, 1.0f},
+             {/* xyz */ -0.5f, -0.5f, 0.5f, /* uv */ 0.0f, 1.0f},
+             /* Back side */
+             {/* xyz */ -0.5f, 0.5f, -0.5f, /* uv */ 1.0f, 0.0f},
+             {/* xyz */ 0.5f, 0.5f, -0.5f, /* uv */ 2.0f, 0.0f},
+             {/* xyz */ 0.5f, -0.5f, -0.5f, /* uv */ 2.0f, 1.0f},
+             {/* xyz */ -0.5f, -0.5f, -0.5f, /* uv */ 1.0f, 1.0f},
          },
          NUMBER_OF_VERTICES * sizeof(struct Vertex));
 
   Uint32 *indices = calloc(NUMBER_OF_INDICES, sizeof(Uint32));
-  memcpy(indices, (Uint32[]){0, 1, 2, 2, 3, 0, 3, 2, 4, 4, 5, 3},
+  memcpy(indices,
+         (Uint32[]){
+             0, 2, 1, 0, 3, 2, 1, 6, 5, 1, 2, 6, 5, 7, 4, 5, 6, 7,
+             4, 3, 0, 4, 7, 3, 4, 1, 5, 4, 0, 1, 3, 6, 2, 3, 7, 6,
+         },
          NUMBER_OF_INDICES * sizeof(Uint32));
 
   context->mesh = (struct Mesh){
@@ -149,6 +157,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     case SDLK_Q:
       context->q_pressed = true;
       break;
+    case SDLK_E:
+      context->e_pressed = true;
+      break;
     }
     break;
     /* On key up */
@@ -163,6 +174,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     case SDLK_Q:
       context->q_pressed = false;
       break;
+    case SDLK_E:
+      context->e_pressed = false;
+      break;
     }
     break;
   }
@@ -175,10 +189,12 @@ void tick(struct Context *context, Uint64 delta) {
     glmc_translate_x(context->mesh.model, -0.01f * (float)delta);
   if (context->d_pressed)
     glmc_translate_x(context->mesh.model, 0.01f * (float)delta);
-  if (context->q_pressed) {
+  if (context->q_pressed)
     glmc_rotate(context->mesh.model, 0.01f * (float)delta,
-                (vec3){0.0f, 0.0f, 1.0f});
-  }
+                (vec3){0.0f, 1.0f, 0.0f});
+  if (context->e_pressed)
+    glmc_rotate(context->mesh.model, 0.01f * (float)delta,
+                (vec3){1.0f, 0.0f, 0.0f});
 }
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
@@ -237,7 +253,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Textures */
     SDL_BindGPUFragmentSamplers(
         render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->bricks,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->crate,
                                         .sampler = context->sampler},
         1);
 
@@ -261,7 +277,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_PushGPUVertexUniformData(command_buffer, 0, &mvp, sizeof(mvp));
 
     /* Fragment uniforms */
-    vec4 tint = {0.5f, 1.0f, 0.5f, 1.0f};
+    // vec4 tint = {0.5f, 1.0f, 0.5f, 1.0f};
+    vec4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
     SDL_PushGPUFragmentUniformData(command_buffer, 0, &tint, sizeof(tint));
 
     /* Draw call */
@@ -292,7 +309,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   free_mesh(context->device, &context->mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
-  SDL_ReleaseGPUTexture(context->device, context->bricks);
+  SDL_ReleaseGPUTexture(context->device, context->crate);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);
