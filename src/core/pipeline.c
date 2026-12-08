@@ -1,7 +1,7 @@
 #include <core/pipeline.h>
 
 #define NUMBER_OF_VERTEX_BUFFERS 1
-#define NUMBER_OF_VERTEX_ATTRIBUTES 2
+#define NUMBER_OF_VERTEX_ATTRIBUTES 3
 
 /* Vertex attributes */
 const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[NUMBER_OF_VERTEX_ATTRIBUTES] = {
@@ -12,12 +12,19 @@ const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[NUMBER_OF_VERTEX_ATTRIBUTES] = {
         .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
         .offset = 0,
     },
-    /* Texture */
+    /* Normal */
     {
         .location = 1,
         .buffer_slot = 0,
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
         .offset = sizeof(float) * 3,
+    },
+    /* Texture */
+    {
+        .location = 2,
+        .buffer_slot = 0,
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
+        .offset = sizeof(float) * 3 + sizeof(float) * 3,
     },
 };
 

@@ -7,7 +7,8 @@ cbuffer VertexUniforms : register(b0, space1)
 struct Input
 {
 	float3 Position : POSITION;
-	float2 TexCoord : TEXCOORD1;
+	float3 Normal : TEXCOORD1;
+	float2 TexCoord : TEXCOORD2;
 };
 
 struct Output

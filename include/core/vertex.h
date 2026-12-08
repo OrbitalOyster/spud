@@ -3,6 +3,7 @@
 
 struct Vertex {
   float x, y, z;    /* Position */
+  float nx, ny, nz; /* Normal */
   float u, v;       /* Texture coordinates */
 };
 
