@@ -1,12 +1,10 @@
-#include "cglm/call/mat4.h"
-#include "cglm/types.h"
-#include "core/camera.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
 #include <cglm/call.h>
 #include <cglm/util.h>
 #include <context.h>
+#include <core/camera.h>
 #include <core/device.h>
 #include <core/pipeline.h>
 #include <core/sampler.h>
@@ -14,6 +12,14 @@
 #include <core/test_crate.h>
 #include <core/texture.h>
 #include <stdlib.h>
+
+/* For futire reference */
+void compute_normal(vec3 v0, vec3 v1, vec3 v2, vec3 dest_normal) {
+    vec3 edge1, edge2;
+    glmc_vec3_sub(v1, v0, edge1);
+    glmc_vec3_sub(v2, v0, edge2);
+    glmc_vec3_crossn(edge1, edge2, dest_normal);
+}
 
 SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                           [[maybe_unused]] char *argv[]) {
@@ -174,7 +180,8 @@ void tick(struct Context *context, Uint64 delta) {
 
 /* TODO: Not here */
 struct FragmentUniforms {
-  vec4 tint;
+  vec3 tint;
+  float _pad0;
   vec3 camera_position;
 };
 
@@ -256,7 +263,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Fragment uniforms */
     SDL_PushGPUFragmentUniformData(command_buffer, 0,
                                    &(struct FragmentUniforms){
-                                       .tint = {1.0f, 1.0f, 1.0f, 1.0f},
+                                       .tint = {1.0f, 1.0f, 1.0f},
                                        .camera_position =
                                            {
                                                context->camera->position[0],
