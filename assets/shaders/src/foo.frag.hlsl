@@ -16,15 +16,17 @@ struct Input
 
 float4 main(Input input) : SV_Target0
 {
+	/* Ambient lighting */
+	float3 ambient = float3(0.25, 0.25, 0.25);
 	/* Texel color */
-	float4 albedo = Texture.Sample(Sampler, input.uv);
+	float4 albedo = Texture.Sample(Sampler, input.uv) * float4(tint, 1.0);
 
-	float3 ambient = float3(0.1, 0.1, 0.1);
+	float3 light_pos = float3(1.0, 1.0, 1.0);
 
 	/* Diffuse lighting */
 	float3 N = normalize(input.world_normal);
-	float3 L = normalize(camera_position);
-	float diffuse = max(dot(N, L), 0.0f);
+	float3 L = normalize(light_pos);
+	float diffuse = saturate(dot(N, L));
 
-	return float4(ambient + albedo.rgb * tint * diffuse, 1.0);
+	return float4(albedo.rgb * (ambient + diffuse), 1.0);
 }
