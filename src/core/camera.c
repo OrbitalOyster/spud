@@ -27,6 +27,20 @@ void camera_look_at(struct Camera *camera, vec3 target) {
   glmc_vec3_copy(new_direction, camera->direction);
 }
 
+void get_vp(struct Camera *camera, float aspect, mat4 *vp) {
+  /* View */
+  mat4 view;
+  glmc_look(camera->position, camera->direction, camera->up, view);
+  /* Projection */
+  mat4 projection;
+  glmc_mat4_identity(projection);
+  glmc_perspective(glm_rad(camera->fov), aspect, camera->near_plane,
+                   camera->far_plane, projection);
+  /* Result */
+  glmc_mul(projection, view, (vec4 *)vp);
+}
+
+/* TODO: Probably don't need it */
 void get_mvp(struct Camera *camera, float aspect, mat4 model, mat4 *mvp) {
   /* View */
   mat4 view;

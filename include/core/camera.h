@@ -14,6 +14,7 @@ struct Camera {
 
 struct Camera *create_camera();
 void camera_look_at(struct Camera *camera, vec3 target);
-void get_mvp(struct Camera *camera, float aspect, mat4 model, mat4 *dest);
+void get_vp(struct Camera *camera, float aspect, mat4 *vp);
+// void get_mvp(struct Camera *camera, float aspect, mat4 model, mat4 *dest);
 
 #endif

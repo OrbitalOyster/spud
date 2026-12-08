@@ -1,3 +1,4 @@
+#include "cglm/call/mat4.h"
 #include "cglm/types.h"
 #include "core/camera.h"
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -171,6 +172,17 @@ void tick(struct Context *context, Uint64 delta) {
                 (vec3){1.0f, 0.0f, 0.0f});
 }
 
+/* TODO: Not here */
+struct FragmentUniforms {
+  vec4 tint;
+  vec3 camera_position;
+};
+
+struct VertexUniform {
+  mat4 model;
+  mat4 vp;
+};
+
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
 
@@ -232,16 +244,27 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         1);
 
     /* Vertex uniforms */
-    mat4 mvp;
-    get_mvp(context->camera,
-            (float)context->window_width / (float)context->window_height,
-            context->mesh->model, &mvp);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &mvp, sizeof(mvp));
+    struct VertexUniform vu;
+    glmc_mat4_copy(context->mesh->model, vu.model);
+    get_vp(context->camera,
+           (float)context->window_width / (float)context->window_height,
+           &vu.vp);
+
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu,
+                                 sizeof(struct VertexUniform));
 
     /* Fragment uniforms */
-    // vec4 tint = {0.5f, 1.0f, 0.5f, 1.0f};
-    vec4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
-    SDL_PushGPUFragmentUniformData(command_buffer, 0, &tint, sizeof(tint));
+    SDL_PushGPUFragmentUniformData(command_buffer, 0,
+                                   &(struct FragmentUniforms){
+                                       .tint = {1.0f, 1.0f, 1.0f, 1.0f},
+                                       .camera_position =
+                                           {
+                                               context->camera->position[0],
+                                               context->camera->position[1],
+                                               context->camera->position[2],
+                                           },
+                                   },
+                                   sizeof(struct FragmentUniforms));
 
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh->number_of_indices,
