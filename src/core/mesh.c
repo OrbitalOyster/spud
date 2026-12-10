@@ -1,30 +1,43 @@
 #include <SDL3/SDL_log.h>
+#include <cglm/call/mat4.h>
 #include <core/mesh.h>
+#include <stdlib.h>
 
-bool create_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {
+struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
+                         struct Vertex *vertices, Uint32 number_of_indices,
+                         Uint32 *indices) {
+  struct Mesh *result = calloc(1, sizeof(struct Mesh));
+  *result = (struct Mesh){
+      .number_of_vertices = number_of_vertices,
+      .vertices = vertices,
+      .number_of_indices = number_of_indices,
+      .indices = indices,
+  };
+  glmc_mat4_identity(result->model);
   /* Size */
-  mesh->vertex_buffer_size = mesh->number_of_vertices * sizeof(struct Vertex);
-  mesh->index_buffer_size = mesh->number_of_indices * sizeof(Uint32);
+  result->vertex_buffer_size =
+      result->number_of_vertices * sizeof(struct Vertex);
+  result->index_buffer_size = result->number_of_indices * sizeof(Uint32);
   /* Vertex buffer */
-  mesh->vertex_buffer = SDL_CreateGPUBuffer(
+  result->vertex_buffer = SDL_CreateGPUBuffer(
       device, &(SDL_GPUBufferCreateInfo){.usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-                                         .size = mesh->vertex_buffer_size});
-  if (mesh->vertex_buffer == nullptr) {
+                                         .size = result->vertex_buffer_size});
+  if (result->vertex_buffer == nullptr) {
     SDL_Log("Unable to create vertex buffer for mesh: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Index buffer */
-  mesh->index_buffer =
+  result->index_buffer =
       SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){
                                       .usage = SDL_GPU_BUFFERUSAGE_INDEX,
-                                      .size = mesh->index_buffer_size,
+                                      .size = result->index_buffer_size,
                                   });
-  if (mesh->index_buffer == nullptr) {
+  if (result->index_buffer == nullptr) {
     SDL_Log("Unable to create index buffer for mesh: %s", SDL_GetError());
-    return false;
+    return nullptr;
   }
   /* Done */
-  return true;
+  return result;
 }
 
 bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
@@ -76,4 +89,5 @@ bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {
   SDL_ReleaseGPUBuffer(device, mesh->vertex_buffer);
   SDL_ReleaseGPUBuffer(device, mesh->index_buffer);
+  free(mesh);
 }

@@ -1,9 +1,7 @@
-#include "core/mesh.h"
 #include <cglm/call/mat4.h>
 #include <cglm/types.h>
 #include <core/test_crate.h>
 #include <core/vertex.h>
-#include <stdlib.h>
 
 constexpr Uint32 NUMBER_OF_VERTICES = 24;
 constexpr Uint32 NUMBER_OF_INDICES = 36;
@@ -50,14 +48,8 @@ Uint32 indices[NUMBER_OF_INDICES] = {
     20, 21, 22, 20, 22, 23  /* Left */
 };
 
-struct Mesh *create_test_crate_mesh() {
-  struct Mesh *result = calloc(1, sizeof(struct Mesh));
-  *result = (struct Mesh){
-      .number_of_vertices = NUMBER_OF_VERTICES,
-      .vertices = vertices,
-      .number_of_indices = NUMBER_OF_INDICES,
-      .indices = indices,
-  };
-  glmc_mat4_identity(result->model);
+struct Mesh *create_test_crate_mesh(SDL_GPUDevice *device) {
+  struct Mesh *result = create_mesh(device, NUMBER_OF_VERTICES, vertices,
+                                    NUMBER_OF_INDICES, indices);
   return result;
 }

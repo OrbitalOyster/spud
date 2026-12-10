@@ -19,7 +19,9 @@ struct Mesh {
   mat4 model;
 };
 
-bool create_mesh(SDL_GPUDevice *device, struct Mesh *mesh);
+struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
+                         struct Vertex *vertices, Uint32 number_of_indices,
+                         Uint32 *indices);
 bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
                  SDL_GPUTransferBuffer *transfer_buffer);
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh);

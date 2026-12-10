@@ -152,8 +152,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
       create_transfer_buffer(context->device, MAX_TRANSFER_BUFFER_SIZE);
 
   /* Meshes */
-  context->test_crate_mesh = create_test_crate_mesh();
-  create_mesh(context->device, context->test_crate_mesh);
+  context->test_crate_mesh = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh, transfer_buffer) ==
       false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
