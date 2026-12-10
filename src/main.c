@@ -1,3 +1,6 @@
+#include "SDL3/SDL_stdinc.h"
+#include "core/mesh.h"
+#include "core/vertex.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -151,6 +154,21 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   /* Meshes */
   context->test_crate_mesh = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh, transfer_buffer) ==
+      false) {
+    SDL_Log("Unable to upload mesh: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  struct Vertex v[4] = {
+      /* Front (+Z) */
+      {-0.25f, -0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+      {0.25f, -0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+      {0.25f, 0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
+      {-0.25f, 0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+  };
+  Uint32 i[6] = {0, 1, 2, 0, 2, 3};
+  context->test_2d_mesh = create_mesh(context->device, 4, v, 6, i);
+  if (upload_mesh(context->device, context->test_2d_mesh, transfer_buffer) ==
       false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -325,6 +343,49 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_crate_mesh->number_of_indices, 1, 0, 0, 0);
+
+    /* 2D */
+
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_2d_mesh->vertex_buffer, .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_2d_mesh->index_buffer, .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
+                                        .sampler = context->sampler},
+        1);
+    /* Vertex uniforms */
+    // struct VertexUniform vu2;
+    glmc_mat4_copy(context->test_2d_mesh->model, vu.model);
+    get_vp(context->camera,
+           (float)context->window_width / (float)context->window_height,
+           &vu.vp);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu,
+                                 sizeof(struct VertexUniform));
+    /* Fragment uniforms */
+    SDL_PushGPUFragmentUniformData(
+        command_buffer, 0,
+        &(struct FragmentUniforms){
+            .tint = {1.0f, 0.5f, 0.5f},
+            .camera_position = {*context->camera->position},
+        },
+        sizeof(struct FragmentUniforms));
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+
+    /* ============= */
+
     /* Done */
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);
@@ -352,6 +413,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   TTF_Quit();
 
   free_mesh(context->device, context->test_crate_mesh);
+  free_mesh(context->device, context->test_2d_mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);

@@ -43,8 +43,7 @@ struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
 bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
                  SDL_GPUTransferBuffer *transfer_buffer) {
   /* Copy data */
-  unsigned char *data =
-      SDL_MapGPUTransferBuffer(device, transfer_buffer, false);
+  unsigned char *data = SDL_MapGPUTransferBuffer(device, transfer_buffer, true);
   memcpy(data, mesh->vertices, mesh->vertex_buffer_size);
   memcpy(data + mesh->vertex_buffer_size, mesh->indices,
          mesh->index_buffer_size);
