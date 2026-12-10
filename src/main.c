@@ -1,7 +1,3 @@
-#include "SDL3/SDL_gpu.h"
-#include "SDL3/SDL_init.h"
-#include "core/mesh.h"
-#include "core/transfer_buffer.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -16,6 +12,7 @@
 #include <core/shader.h>
 #include <core/test_crate.h>
 #include <core/texture.h>
+#include <core/transfer_buffer.h>
 #include <stdlib.h>
 
 /* For future reference */
@@ -143,7 +140,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to create texture: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  SDL_Log("Crate: %d x %d", w, h);
+  SDL_Log("Crate texture: %d x %d", w, h);
 
   /* Transfer buffer */
   constexpr int MAX_TRANSFER_BUFFER_SIZE =
@@ -249,6 +246,13 @@ struct VertexUniform {
   mat4 vp;
 };
 
+constexpr SDL_FColor clear_color = {
+    .r = 0.6f,
+    .g = 0.7f,
+    .b = 0.8f,
+    .a = 1.0f,
+};
+
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
 
@@ -276,20 +280,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         SDL_BeginGPURenderPass(command_buffer,
                                &(SDL_GPUColorTargetInfo){
                                    .texture = swapchain_texture,
-                                   .clear_color =
-                                       {
-                                           .r = 0.6f,
-                                           .g = 0.7f,
-                                           .b = 0.8f,
-                                           .a = 1.0f,
-                                       },
+                                   .clear_color = clear_color,
                                    .load_op = SDL_GPU_LOADOP_CLEAR,
                                    .store_op = SDL_GPU_STOREOP_STORE,
                                },
                                1, nullptr);
 
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
-
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
@@ -308,29 +305,22 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
                                         .sampler = context->sampler},
         1);
-
     /* Vertex uniforms */
     struct VertexUniform vu;
     glmc_mat4_copy(context->test_crate_mesh->model, vu.model);
     get_vp(context->camera,
            (float)context->window_width / (float)context->window_height,
            &vu.vp);
-
     SDL_PushGPUVertexUniformData(command_buffer, 0, &vu,
                                  sizeof(struct VertexUniform));
-
     /* Fragment uniforms */
-    SDL_PushGPUFragmentUniformData(command_buffer, 0,
-                                   &(struct FragmentUniforms){
-                                       .tint = {1.0f, 1.0f, 1.0f},
-                                       .camera_position =
-                                           {
-                                               context->camera->position[0],
-                                               context->camera->position[1],
-                                               context->camera->position[2],
-                                           },
-                                   },
-                                   sizeof(struct FragmentUniforms));
+    SDL_PushGPUFragmentUniformData(
+        command_buffer, 0,
+        &(struct FragmentUniforms){
+            .tint = {1.0f, 1.0f, 1.0f},
+            .camera_position = {*context->camera->position},
+        },
+        sizeof(struct FragmentUniforms));
 
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
