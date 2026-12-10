@@ -2,7 +2,6 @@
 #define CONTEXT_H
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_stdinc.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <core/mesh.h>
 
@@ -18,8 +17,9 @@ struct Context {
   TTF_Text *fps_label;
   SDL_GPUSampler *sampler;
   struct Camera *camera;
-  SDL_GPUTexture *crate;
-  struct Mesh *mesh;
+  SDL_GPUTexture *test_crate_texture;
+  struct Mesh *test_crate_mesh;
+  struct Mesh *test_2d_mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };

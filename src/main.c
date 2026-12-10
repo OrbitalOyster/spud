@@ -132,16 +132,16 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   }
   /* Texture */
   int w, h;
-  context->crate =
+  context->test_crate_texture =
       create_texture(context->device, "assets/textures/crate.png", &w, &h);
-  if (context->crate == nullptr) {
+  if (context->test_crate_texture == nullptr) {
     SDL_Log("Unable to create texture: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   SDL_Log("Crate: %d x %d", w, h);
   /* Actual mesh */
-  context->mesh = create_test_crate_mesh();
-  upload_mesh(context->device, context->mesh);
+  context->test_crate_mesh = create_test_crate_mesh();
+  upload_mesh(context->device, context->test_crate_mesh);
   /* Default camera */
   context->camera = create_camera();
   context->camera->position[2] = 2.0f;
@@ -211,10 +211,10 @@ void tick(struct Context *context, Uint64 delta) {
   if (context->d_pressed)
     context->camera->position[0] += 0.01f * (float)delta;
   if (context->q_pressed)
-    glmc_rotate(context->mesh->model, 0.005f * (float)delta,
+    glmc_rotate(context->test_crate_mesh->model, 0.005f * (float)delta,
                 (vec3){0.0f, 1.0f, 0.0f});
   if (context->e_pressed)
-    glmc_rotate(context->mesh->model, 0.005f * (float)delta,
+    glmc_rotate(context->test_crate_mesh->model, 0.005f * (float)delta,
                 (vec3){1.0f, 0.0f, 0.0f});
 }
 
@@ -274,25 +274,25 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->mesh->vertex_buffer,
+        &(SDL_GPUBufferBinding){.buffer = context->test_crate_mesh->vertex_buffer,
                                 .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->mesh->index_buffer,
+        &(SDL_GPUBufferBinding){.buffer = context->test_crate_mesh->index_buffer,
                                 .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
         render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->crate,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
                                         .sampler = context->sampler},
         1);
 
     /* Vertex uniforms */
     struct VertexUniform vu;
-    glmc_mat4_copy(context->mesh->model, vu.model);
+    glmc_mat4_copy(context->test_crate_mesh->model, vu.model);
     get_vp(context->camera,
            (float)context->window_width / (float)context->window_height,
            &vu.vp);
@@ -314,7 +314,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                    sizeof(struct FragmentUniforms));
 
     /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(render_pass, context->mesh->number_of_indices,
+    SDL_DrawGPUIndexedPrimitives(render_pass, context->test_crate_mesh->number_of_indices,
                                  1, 0, 0, 0);
     /* Done */
     SDL_EndGPURenderPass(render_pass);
@@ -342,10 +342,10 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   TTF_CloseFont(context->font);
   TTF_Quit();
 
-  free_mesh(context->device, context->mesh);
+  free_mesh(context->device, context->test_crate_mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
-  SDL_ReleaseGPUTexture(context->device, context->crate);
+  SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_2d);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
