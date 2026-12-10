@@ -1,5 +1,10 @@
+#include "cglm/call/affine.h"
+#include "cglm/call/affine2d.h"
+#define CGLM_FORCE_DEPTH_ZERO_TO_ONE
 #include "SDL3/SDL_stdinc.h"
+#include "cglm/call/mat4.h"
 #include "core/mesh.h"
+#include "core/mesh_2d.h"
 #include "core/vertex.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
@@ -11,6 +16,7 @@
 #include <core/camera.h>
 #include <core/device.h>
 #include <core/pipeline.h>
+#include <core/pipeline_2d.h>
 #include <core/sampler.h>
 #include <core/shader.h>
 #include <core/test_crate.h>
@@ -114,9 +120,9 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
-  /* Text pipeline */
+  /* 2D pipeline */
   context->pipeline_2d =
-      create_pipeline(context, vertex_2d_shader, fragment_2d_shader);
+      create_pipeline_2d(context, vertex_2d_shader, fragment_2d_shader);
   if (context->pipeline_2d == nullptr) {
     SDL_Log("Unable to create text pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -159,16 +165,16 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
-  struct Vertex v[4] = {
-      /* Front (+Z) */
-      {-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-      {0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-      {0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
-      {-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+  struct Vertex2D v[4] = {
+      {100.0f, 100.0f, 0.0f, 0.0f}, // Top-left
+      {200.0f, 100.0f, 1.0f, 0.0f}, // Top-right
+      {200.0f, 200.0f, 1.0f, 1.0f}, // Bottom-right
+      {100.0f, 200.0f, 0.0f, 1.0f}  // Bottom-left
   };
+
   Uint32 i[6] = {0, 1, 2, 0, 2, 3};
-  context->test_2d_mesh = create_mesh(context->device, 4, v, 6, i);
-  if (upload_mesh(context->device, context->test_2d_mesh, transfer_buffer) ==
+  context->test_2d_mesh = create_mesh_2d(context->device, 4, v, 6, i);
+  if (upload_mesh_2d(context->device, context->test_2d_mesh, transfer_buffer) ==
       false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -304,6 +310,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                },
                                1, nullptr);
 
+    /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
     /* Vertices */
     SDL_BindGPUVertexBuffers(
@@ -339,24 +346,23 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             .camera_position = {*context->camera->position},
         },
         sizeof(struct FragmentUniforms));
-
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_crate_mesh->number_of_indices, 1, 0, 0, 0);
 
     /* 2D */
-
+    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_2d_mesh->vertex_buffer, .offset = 0},
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
+                                .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_2d_mesh->index_buffer, .offset = 0},
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
+                                .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
@@ -365,26 +371,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                         .sampler = context->sampler},
         1);
     /* Vertex uniforms */
-    struct VertexUniform vu2;
-    glmc_mat4_copy(context->test_2d_mesh->model, vu2.model);
-    get_vp(context->camera,
-           (float)context->window_width / (float)context->window_height,
-           &vu2.vp);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu2,
-                                 sizeof(struct VertexUniform));
-    /* Fragment uniforms */
-    SDL_PushGPUFragmentUniformData(
-        command_buffer, 0,
-        &(struct FragmentUniforms){
-            .tint = {1.0f, 0.5f, 0.5f},
-            .camera_position = {*context->camera->position},
-        },
-        sizeof(struct FragmentUniforms));
+    mat4 ortho;
+    glmc_ortho(0.0f, (float)context->window_width,
+               (float)context->window_height, 0.0f, 0.0f, 1.0f, ortho);
+    // glmc_rotate_z(ortho, context->camera->position[0], ortho);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
-
-    /* ============= */
 
     /* Done */
     SDL_EndGPURenderPass(render_pass);
@@ -413,7 +407,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   TTF_Quit();
 
   free_mesh(context->device, context->test_crate_mesh);
-  free_mesh(context->device, context->test_2d_mesh);
+  free_mesh_2d(context->device, context->test_2d_mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);

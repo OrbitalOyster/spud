@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <core/mesh.h>
+#include <core/mesh_2d.h>
 
 struct Context {
   Uint64 ticks;
@@ -19,7 +20,7 @@ struct Context {
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;
   struct Mesh *test_crate_mesh;
-  struct Mesh *test_2d_mesh;
+  struct Mesh2D *test_2d_mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };
