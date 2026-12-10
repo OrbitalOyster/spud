@@ -1,3 +1,7 @@
+#include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_init.h"
+#include "core/mesh.h"
+#include "core/transfer_buffer.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -111,7 +115,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   }
 
   /* Text pipeline */
-  context->pipeline_2d = create_pipeline(context, vertex_2d_shader, fragment_2d_shader);
+  context->pipeline_2d =
+      create_pipeline(context, vertex_2d_shader, fragment_2d_shader);
   if (context->pipeline_2d == nullptr) {
     SDL_Log("Unable to create text pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -139,9 +144,24 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   SDL_Log("Crate: %d x %d", w, h);
-  /* Actual mesh */
+
+  /* Transfer buffer */
+  constexpr int MAX_TRANSFER_BUFFER_SIZE =
+      1024 * 64; /* TODO: No magic numbers */
+  SDL_GPUTransferBuffer *transfer_buffer =
+      create_transfer_buffer(context->device, MAX_TRANSFER_BUFFER_SIZE);
+
+  /* Meshes */
   context->test_crate_mesh = create_test_crate_mesh();
-  upload_mesh(context->device, context->test_crate_mesh);
+  create_mesh(context->device, context->test_crate_mesh);
+  if (upload_mesh(context->device, context->test_crate_mesh, transfer_buffer) ==
+      false) {
+    SDL_Log("Unable to upload mesh: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  free_transfer_buffer(context->device, transfer_buffer);
+
   /* Default camera */
   context->camera = create_camera();
   context->camera->position[2] = 2.0f;
@@ -274,14 +294,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->test_crate_mesh->vertex_buffer,
-                                .offset = 0},
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_crate_mesh->vertex_buffer, .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->test_crate_mesh->index_buffer,
-                                .offset = 0},
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_crate_mesh->index_buffer, .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
@@ -314,8 +334,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                    sizeof(struct FragmentUniforms));
 
     /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(render_pass, context->test_crate_mesh->number_of_indices,
-                                 1, 0, 0, 0);
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, context->test_crate_mesh->number_of_indices, 1, 0, 0, 0);
     /* Done */
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);

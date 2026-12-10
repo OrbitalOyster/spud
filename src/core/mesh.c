@@ -1,29 +1,40 @@
+#include <SDL3/SDL_log.h>
 #include <core/mesh.h>
 
-void upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {
+bool create_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {
   /* Size */
-  Uint32 vertex_buffer_size = mesh->number_of_vertices * sizeof(struct Vertex);
-  Uint32 index_buffer_size = mesh->number_of_indices * sizeof(Uint32);
+  mesh->vertex_buffer_size = mesh->number_of_vertices * sizeof(struct Vertex);
+  mesh->index_buffer_size = mesh->number_of_indices * sizeof(Uint32);
   /* Vertex buffer */
   mesh->vertex_buffer = SDL_CreateGPUBuffer(
       device, &(SDL_GPUBufferCreateInfo){.usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-                                         .size = vertex_buffer_size});
+                                         .size = mesh->vertex_buffer_size});
+  if (mesh->vertex_buffer == nullptr) {
+    SDL_Log("Unable to create vertex buffer for mesh: %s", SDL_GetError());
+    return false;
+  }
   /* Index buffer */
   mesh->index_buffer =
       SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){
                                       .usage = SDL_GPU_BUFFERUSAGE_INDEX,
-                                      .size = index_buffer_size,
+                                      .size = mesh->index_buffer_size,
                                   });
-  /* Transfer buffer */
-  SDL_GPUTransferBuffer *transfer_buffer = SDL_CreateGPUTransferBuffer(
-      device, &(SDL_GPUTransferBufferCreateInfo){
-                  .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-                  .size = vertex_buffer_size + index_buffer_size,
-              });
+  if (mesh->index_buffer == nullptr) {
+    SDL_Log("Unable to create index buffer for mesh: %s", SDL_GetError());
+    return false;
+  }
+  /* Done */
+  return true;
+}
+
+bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
+                 SDL_GPUTransferBuffer *transfer_buffer) {
   /* Copy data */
-  Uint8 *data = SDL_MapGPUTransferBuffer(device, transfer_buffer, false);
-  SDL_memcpy(data, mesh->vertices, vertex_buffer_size);
-  SDL_memcpy(data + vertex_buffer_size, mesh->indices, index_buffer_size);
+  unsigned char *data =
+      SDL_MapGPUTransferBuffer(device, transfer_buffer, false);
+  memcpy(data, mesh->vertices, mesh->vertex_buffer_size);
+  memcpy(data + mesh->vertex_buffer_size, mesh->indices,
+         mesh->index_buffer_size);
   SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
   /* Acquire command buffer and copy pass */
   SDL_GPUCommandBuffer *command_buffer = SDL_AcquireGPUCommandBuffer(device);
@@ -31,32 +42,35 @@ void upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {
   /* Upload vertex buffer */
   SDL_UploadToGPUBuffer(copy_pass,
                         &(SDL_GPUTransferBufferLocation){
-                            .offset = 0,
                             .transfer_buffer = transfer_buffer,
+                            .offset = 0,
                         },
                         &(SDL_GPUBufferRegion){
-                            .offset = 0,
                             .buffer = mesh->vertex_buffer,
-                            .size = vertex_buffer_size,
+                            .size = mesh->vertex_buffer_size,
+                            .offset = 0,
                         },
                         false);
   /* Upload index buffer */
   SDL_UploadToGPUBuffer(copy_pass,
                         &(SDL_GPUTransferBufferLocation){
-                            .offset = vertex_buffer_size,
                             .transfer_buffer = transfer_buffer,
+                            .offset = mesh->vertex_buffer_size,
                         },
                         &(SDL_GPUBufferRegion){
-                            .offset = 0,
                             .buffer = mesh->index_buffer,
-                            .size = index_buffer_size,
+                            .size = mesh->index_buffer_size,
+                            .offset = 0,
                         },
                         false);
   /* Submit commands */
   SDL_EndGPUCopyPass(copy_pass);
-  SDL_SubmitGPUCommandBuffer(command_buffer);
-  // Release the transfer buffer if this was a one-time static upload
-  SDL_ReleaseGPUTransferBuffer(device, transfer_buffer);
+  if (SDL_SubmitGPUCommandBuffer(command_buffer) == false) {
+    SDL_Log("Unable to submit command buffer for mesh upload: %s",
+            SDL_GetError());
+    return false;
+  } else
+    return true;
 }
 
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {

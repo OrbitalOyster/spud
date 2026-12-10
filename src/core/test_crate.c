@@ -1,3 +1,4 @@
+#include "core/mesh.h"
 #include <cglm/call/mat4.h>
 #include <cglm/types.h>
 #include <core/test_crate.h>

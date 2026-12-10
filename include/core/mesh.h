@@ -10,14 +10,18 @@ struct Mesh {
   Uint32 number_of_vertices;
   struct Vertex *vertices;
   SDL_GPUBuffer *vertex_buffer;
+  Uint32 vertex_buffer_size;
   Uint32 number_of_indices;
   Uint32 *indices;
   SDL_GPUBuffer *index_buffer;
+  Uint32 index_buffer_size;
   /* Translation, rotation, scale */
   mat4 model;
 };
 
-void upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh);
+bool create_mesh(SDL_GPUDevice *device, struct Mesh *mesh);
+bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
+                 SDL_GPUTransferBuffer *transfer_buffer);
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh);
 
 #endif
