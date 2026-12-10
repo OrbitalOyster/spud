@@ -17,10 +17,11 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/device.c
 		src/core/mesh.c
 		src/core/pipeline.c
+		src/core/pipeline_2d.c
 		src/core/sampler.c
 		src/core/shader.c
-		src/core/texture.c
 		src/core/test_crate.c
+		src/core/texture.c
 		src/main.c
 )
 
@@ -70,6 +71,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(SDL3_image)
 
+# SDL ttf
+FetchContent_Declare(
+				SDL3_ttf
+				GIT_REPOSITORY https://github.com/libsdl-org/SDL_ttf
+				GIT_TAG main
+				GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL3_ttf)
+
 # Create output directory
 file(MAKE_DIRECTORY build)
 
@@ -80,4 +90,5 @@ target_link_libraries(
 		cglm
 		SDL3::SDL3-static
 		SDL3_image::SDL3_image-static
+		SDL3_ttf::SDL3_ttf-static
 )

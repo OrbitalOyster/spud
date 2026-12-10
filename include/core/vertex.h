@@ -7,4 +7,9 @@ struct Vertex {
   float u, v;       /* Texture coordinates */
 };
 
+struct Vertex2D {
+    float x, y;
+    float u, v;
+};
+
 #endif

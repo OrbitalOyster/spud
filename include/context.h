@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <core/mesh.h>
 
 struct Context {
@@ -11,6 +12,10 @@ struct Context {
   int window_width, window_height;
   SDL_GPUDevice *device;
   SDL_GPUGraphicsPipeline *pipeline;
+  SDL_GPUGraphicsPipeline *pipeline_2d;
+  TTF_TextEngine *text_engine;
+  TTF_Font *font;
+  TTF_Text *fps_label;
   SDL_GPUSampler *sampler;
   struct Camera *camera;
   SDL_GPUTexture *crate;

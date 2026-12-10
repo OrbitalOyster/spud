@@ -1,6 +1,7 @@
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <cglm/call.h>
 #include <cglm/util.h>
 #include <context.h>
@@ -13,12 +14,12 @@
 #include <core/texture.h>
 #include <stdlib.h>
 
-/* For futire reference */
+/* For future reference */
 void compute_normal(vec3 v0, vec3 v1, vec3 v2, vec3 dest_normal) {
-    vec3 edge1, edge2;
-    glmc_vec3_sub(v1, v0, edge1);
-    glmc_vec3_sub(v2, v0, edge2);
-    glmc_vec3_crossn(edge1, edge2, dest_normal);
+  vec3 edge1, edge2;
+  glmc_vec3_sub(v1, v0, edge1);
+  glmc_vec3_sub(v2, v0, edge2);
+  glmc_vec3_crossn(edge1, edge2, dest_normal);
 }
 
 SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
@@ -66,6 +67,23 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                                      present_mode))
     SDL_Log("Unable to set swapchain present mode: %s", SDL_GetError());
 
+  /* Text engine */
+  if (TTF_Init() == false) {
+    SDL_Log("Unable to init ttf library: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  context->text_engine = TTF_CreateGPUTextEngine(context->device);
+  if (context->text_engine == nullptr) {
+    SDL_Log("Unable to create text engine: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  /* Font */
+  context->font = TTF_OpenFont("assets/fonts/Play-Regular.ttf", 16.0f);
+  if (context->font == nullptr) {
+    SDL_Log("Unable to load font: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
   /* Load shaders */
   SDL_GPUShader *vertex_shader =
       load_shader(context->device, "assets/shaders/bin/foo.vert", 0, 1);
@@ -75,15 +93,37 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to load shaders");
     return SDL_APP_FAILURE;
   }
+
+  SDL_GPUShader *vertex_2d_shader =
+      load_shader(context->device, "assets/shaders/bin/2d.vert", 0, 1);
+  SDL_GPUShader *fragment_2d_shader =
+      load_shader(context->device, "assets/shaders/bin/2d.frag", 1, 0);
+  if (vertex_2d_shader == nullptr || fragment_2d_shader == nullptr) {
+    SDL_Log("Unable to load shaders");
+    return SDL_APP_FAILURE;
+  }
+
   /* Pipeline */
   context->pipeline = create_pipeline(context, vertex_shader, fragment_shader);
   if (context->pipeline == nullptr) {
     SDL_Log("Unable to create pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
+  /* Text pipeline */
+  context->pipeline_2d = create_pipeline(context, vertex_2d_shader, fragment_2d_shader);
+  if (context->pipeline_2d == nullptr) {
+    SDL_Log("Unable to create text pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
   /* Release shaders */
   SDL_ReleaseGPUShader(context->device, vertex_shader);
   SDL_ReleaseGPUShader(context->device, fragment_shader);
+
+  SDL_ReleaseGPUShader(context->device, vertex_2d_shader);
+  SDL_ReleaseGPUShader(context->device, fragment_2d_shader);
+
   /* Sampler */
   context->sampler = create_sampler(context->device);
   if (context->sampler == nullptr) {
@@ -298,10 +338,15 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
+  TTF_DestroyText(context->fps_label);
+  TTF_CloseFont(context->font);
+  TTF_Quit();
+
   free_mesh(context->device, context->mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->crate);
+  SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_2d);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);
