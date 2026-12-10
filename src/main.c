@@ -161,10 +161,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
 
   struct Vertex v[4] = {
       /* Front (+Z) */
-      {-0.25f, -0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-      {0.25f, -0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
-      {0.25f, 0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
-      {-0.25f, 0.25f, 0.25f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+      {-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+      {0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+      {0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
+      {-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
   };
   Uint32 i[6] = {0, 1, 2, 0, 2, 3};
   context->test_2d_mesh = create_mesh(context->device, 4, v, 6, i);
@@ -365,12 +365,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                         .sampler = context->sampler},
         1);
     /* Vertex uniforms */
-    // struct VertexUniform vu2;
-    glmc_mat4_copy(context->test_2d_mesh->model, vu.model);
+    struct VertexUniform vu2;
+    glmc_mat4_copy(context->test_2d_mesh->model, vu2.model);
     get_vp(context->camera,
            (float)context->window_width / (float)context->window_height,
-           &vu.vp);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu,
+           &vu2.vp);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu2,
                                  sizeof(struct VertexUniform));
     /* Fragment uniforms */
     SDL_PushGPUFragmentUniformData(

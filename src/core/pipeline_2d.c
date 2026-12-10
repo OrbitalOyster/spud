@@ -34,8 +34,8 @@ const SDL_GPUColorTargetBlendState BLEND_STATE_2D = {
 };
 
 SDL_GPUGraphicsPipeline *create_pipeline_2d(struct Context *context,
-                                              SDL_GPUShader *vertex_shader,
-                                              SDL_GPUShader *fragment_shader) {
+                                            SDL_GPUShader *vertex_shader,
+                                            SDL_GPUShader *fragment_shader) {
   /* Pipeline parameters */
   SDL_GPUGraphicsPipelineCreateInfo pipeline_create_info = {
       .vertex_shader = vertex_shader,
