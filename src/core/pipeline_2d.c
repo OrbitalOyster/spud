@@ -1,4 +1,3 @@
-#include "SDL3/SDL_gpu.h"
 #include <core/pipeline_2d.h>
 
 #define NUMBER_OF_VERTEX_2D_BUFFERS 1

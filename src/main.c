@@ -1,4 +1,3 @@
-#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -196,7 +195,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     total_vertices += (Uint32)s->num_vertices;
     total_indices += (Uint32)s->num_indices;
   }
-  SDL_Log("Vertices: %u Indices: %u", total_vertices, total_indices);
+  // SDL_Log("Vertices: %u Indices: %u", total_vertices, total_indices);
 
   struct Vertex2D *text_mesh_vertices =
       calloc(total_vertices, sizeof(struct Vertex2D));
@@ -210,14 +209,14 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
           .u = s->uv[i].x,
           .v = s->uv[i].y,
       };
-      SDL_Log("%d %f %f %f %f", i, text_mesh_vertices[i].x,
-              text_mesh_vertices[i].y, text_mesh_vertices[i].u,
-              text_mesh_vertices[i].v);
+      // SDL_Log("%d %f %f %f %f", i, text_mesh_vertices[i].x,
+      //         text_mesh_vertices[i].y, text_mesh_vertices[i].u,
+      //         text_mesh_vertices[i].v);
     }
     memcpy(text_mesh_indices, s->indices, (size_t)s->num_indices * sizeof(int));
-    for (int i = 0; i < s->num_indices; i++) {
-      SDL_Log("%d", text_mesh_indices[i]);
-    }
+    // for (int i = 0; i < s->num_indices; i++) {
+    //   SDL_Log("%d", text_mesh_indices[i]);
+    // }
   }
 
   text_mesh =
@@ -459,11 +458,13 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   struct Context *context = (struct Context *)appstate;
 
   TTF_DestroyText(context->fps_label);
+  TTF_DestroyGPUTextEngine(context->text_engine);
   TTF_CloseFont(context->font);
   TTF_Quit();
 
   free_mesh(context->device, context->test_crate_mesh);
   free_mesh_2d(context->device, context->test_2d_mesh);
+  free_mesh_2d(context->device, text_mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);
@@ -474,5 +475,6 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   SDL_DestroyGPUDevice(context->device);
   SDL_DestroyWindow(context->window);
   free(context);
+
   SDL_Log("Bye\n");
 }
