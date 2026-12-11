@@ -1,5 +1,5 @@
 #include "SDL3/SDL_gpu.h"
-#include <core/pipeline.h>
+#include <core/pipeline_2d.h>
 
 #define NUMBER_OF_VERTEX_2D_BUFFERS 1
 #define NUMBER_OF_VERTEX_2D_ATTRIBUTES 2
@@ -57,7 +57,7 @@ SDL_GPUGraphicsPipeline *create_pipeline_2d(struct Context *context,
       .rasterizer_state =
           {
               .fill_mode = SDL_GPU_FILLMODE_FILL,
-              .cull_mode = SDL_GPU_CULLMODE_NONE, /* Important */
+              .cull_mode = SDL_GPU_CULLMODE_FRONT, /* Important */
               .front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
           },
       .target_info =

@@ -1,11 +1,3 @@
-#include "cglm/call/affine.h"
-#include "cglm/call/affine2d.h"
-#define CGLM_FORCE_DEPTH_ZERO_TO_ONE
-#include "SDL3/SDL_stdinc.h"
-#include "cglm/call/mat4.h"
-#include "core/mesh.h"
-#include "core/mesh_2d.h"
-#include "core/vertex.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -23,6 +15,9 @@
 #include <core/texture.h>
 #include <core/transfer_buffer.h>
 #include <stdlib.h>
+
+TTF_GPUAtlasDrawSequence *seq;
+struct Mesh2D *text_mesh;
 
 /* For future reference */
 void compute_normal(vec3 v0, vec3 v1, vec3 v2, vec3 dest_normal) {
@@ -88,7 +83,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Font */
-  context->font = TTF_OpenFont("assets/fonts/Play-Regular.ttf", 16.0f);
+  context->font = TTF_OpenFont("assets/fonts/Play-Regular.ttf", 25.0f);
   if (context->font == nullptr) {
     SDL_Log("Unable to load font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -153,7 +148,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
 
   /* Transfer buffer */
   constexpr int MAX_TRANSFER_BUFFER_SIZE =
-      1024 * 64; /* TODO: No magic numbers */
+      1024 * 64 * 5; /* TODO: No magic numbers */
   SDL_GPUTransferBuffer *transfer_buffer =
       create_transfer_buffer(context->device, MAX_TRANSFER_BUFFER_SIZE);
 
@@ -165,17 +160,69 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
-  struct Vertex2D v[4] = {
+  struct Vertex2D vertices_2d[4] = {
       {100.0f, 100.0f, 0.0f, 0.0f}, // Top-left
       {200.0f, 100.0f, 1.0f, 0.0f}, // Top-right
       {200.0f, 200.0f, 1.0f, 1.0f}, // Bottom-right
-      {100.0f, 200.0f, 0.0f, 1.0f}  // Bottom-left
+      {100.0f, 200.0f, 0.0f, 1.0f}, // Bottom-left
+
+      // {1.0f, 4.0f, 0.009766f, 0.0f},
+      // {9.0f, 4.0f, 0.017578f, 0.0f},
+      // {9.0f, 15.0f, 0.017578f, 0.010742f},
+      // {1.0f, 15.0f, 0.009766f, 0.010742f},
   };
 
-  Uint32 i[6] = {0, 1, 2, 0, 2, 3};
-  context->test_2d_mesh = create_mesh_2d(context->device, 4, v, 6, i);
+  Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
+  context->test_2d_mesh =
+      create_mesh_2d(context->device, 4, vertices_2d, 6, indices_2d);
   if (upload_mesh_2d(context->device, context->test_2d_mesh, transfer_buffer) ==
       false) {
+    SDL_Log("Unable to upload mesh: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  context->fps_label =
+      TTF_CreateText(context->text_engine, context->font, "Hello, World!", 0);
+  if (!context->fps_label) {
+    SDL_Log("Unable to create label: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  seq = TTF_GetGPUTextDrawData(context->fps_label);
+  Uint32 total_vertices = 0;
+  Uint32 total_indices = 0;
+  for (TTF_GPUAtlasDrawSequence *s = seq; s != nullptr; s = s->next) {
+    total_vertices += (Uint32)s->num_vertices;
+    total_indices += (Uint32)s->num_indices;
+  }
+  SDL_Log("Vertices: %u Indices: %u", total_vertices, total_indices);
+
+  struct Vertex2D *text_mesh_vertices =
+      calloc(total_vertices, sizeof(struct Vertex2D));
+  Uint32 *text_mesh_indices = calloc(total_indices, sizeof(Uint32));
+
+  for (TTF_GPUAtlasDrawSequence *s = seq; s != nullptr; s = s->next) {
+    for (int i = 0; i < s->num_vertices; i++) {
+      text_mesh_vertices[i] = (struct Vertex2D){
+          .x = s->xy[i].x,
+          .y = -s->xy[i].y,
+          .u = s->uv[i].x,
+          .v = s->uv[i].y,
+      };
+      SDL_Log("%d %f %f %f %f", i, text_mesh_vertices[i].x,
+              text_mesh_vertices[i].y, text_mesh_vertices[i].u,
+              text_mesh_vertices[i].v);
+    }
+    memcpy(text_mesh_indices, s->indices, (size_t)s->num_indices * sizeof(int));
+    for (int i = 0; i < s->num_indices; i++) {
+      SDL_Log("%d", text_mesh_indices[i]);
+    }
+  }
+
+  text_mesh =
+      create_mesh_2d(context->device, total_vertices, text_mesh_vertices,
+                     total_indices, text_mesh_indices);
+  if (upload_mesh_2d(context->device, text_mesh, transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -355,30 +402,36 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
-                                .offset = 0},
+        &(SDL_GPUBufferBinding){
+            // .buffer = context->test_2d_mesh->vertex_buffer,
+            .buffer = text_mesh->vertex_buffer,
+            .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
-                                .offset = 0},
+        &(SDL_GPUBufferBinding){
+            // .buffer = context->test_2d_mesh->index_buffer,
+            .buffer = text_mesh->index_buffer,
+            .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
         render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
-                                        .sampler = context->sampler},
+        &(SDL_GPUTextureSamplerBinding){
+            // .texture = context->test_crate_texture,
+            .texture = seq->atlas_texture,
+            .sampler = context->sampler},
         1);
     /* Vertex uniforms */
     mat4 ortho;
     glmc_ortho(0.0f, (float)context->window_width,
                (float)context->window_height, 0.0f, 0.0f, 1.0f, ortho);
-    // glmc_rotate_z(ortho, context->camera->position[0], ortho);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+        // render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+    render_pass, text_mesh->number_of_indices, 1, 0, 0, 0);
 
     /* Done */
     SDL_EndGPURenderPass(render_pass);

@@ -6,6 +6,8 @@ https://nightly.link/libsdl-org/SDL_shadercross/workflows/main/main
 mkdir assets/shaders/bin
 ./SDL3_shadercross-3.0.0-linux-x64/bin/shadercross assets/shaders/src/foo.vert.hlsl -o assets/shaders/bin/foo.vert.spv
 ./SDL3_shadercross-3.0.0-linux-x64/bin/shadercross assets/shaders/src/foo.frag.hlsl -o assets/shaders/bin/foo.frag.spv
+./SDL3_shadercross-3.0.0-linux-x64/bin/shadercross assets/shaders/src/2d.vert.hlsl -o assets/shaders/bin/2d.vert.spv
+./SDL3_shadercross-3.0.0-linux-x64/bin/shadercross assets/shaders/src/2d.frag.hlsl -o assets/shaders/bin/2d.frag.spv
 ```
 
 # Building

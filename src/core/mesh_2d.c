@@ -13,7 +13,6 @@ struct Mesh2D *create_mesh_2d(SDL_GPUDevice *device, Uint32 number_of_vertices,
       .number_of_indices = number_of_indices,
       .indices = indices,
   };
-  // glmc_mat4_identity(result->model);
   /* Size */
   result->vertex_buffer_size =
       result->number_of_vertices * sizeof(struct Vertex2D);
