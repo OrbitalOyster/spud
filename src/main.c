@@ -1,3 +1,4 @@
+#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -83,7 +84,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Font */
-  context->font = TTF_OpenFont("assets/fonts/Play-Regular.ttf", 25.0f);
+  context->font = TTF_OpenFont("assets/fonts/Huninn-Regular.ttf", 32.0f);
   if (context->font == nullptr) {
     SDL_Log("Unable to load font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -427,6 +428,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     mat4 ortho;
     glmc_ortho(0.0f, (float)context->window_width,
                (float)context->window_height, 0.0f, 0.0f, 1.0f, ortho);
+    glmc_translate_x(ortho, 100);
+    glmc_translate_y(ortho, 50);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(

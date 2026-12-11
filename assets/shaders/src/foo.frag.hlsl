@@ -1,21 +1,18 @@
 Texture2D<float4> Texture : register(t0, space2);
 SamplerState Sampler : register(s0, space2);
 
-cbuffer FragmentUniforms : register(b0, space3)
-{
+cbuffer FragmentUniforms : register(b0, space3) {
 	float3 tint;
 	float3 camera_position;
 };
 
-struct Input
-{
+struct Input {
 	float4 position : SV_Position;
 	float2 uv : TEXCOORD1;
 	float3 world_normal : TEXCOORD2;
 };
 
-float4 main(Input input) : SV_Target0
-{
+float4 main(Input input) : SV_Target0 {
 	/* Ambient lighting */
 	float3 ambient = float3(0.25, 0.25, 0.25);
 	/* Texel color */
