@@ -1,7 +1,7 @@
-#include "cglm/call/affine.h"
-#include "cglm/call/vec3.h"
+#include <cglm/call/affine.h>
 #include <cglm/call/cam.h>
 #include <cglm/call/mat4.h>
+#include <cglm/call/vec3.h>
 #include <cglm/util.h>
 #include <core/camera.h>
 #include <stdlib.h>
@@ -38,19 +38,4 @@ void get_vp(struct Camera *camera, float aspect, mat4 *vp) {
                    camera->far_plane, projection);
   /* Result */
   glmc_mul(projection, view, (vec4 *)vp);
-}
-
-/* TODO: Probably don't need it */
-void get_mvp(struct Camera *camera, float aspect, mat4 model, mat4 *mvp) {
-  /* View */
-  mat4 view;
-  glmc_look(camera->position, camera->direction, camera->up, view);
-  /* Projection */
-  mat4 projection;
-  glmc_mat4_identity(projection);
-  glmc_perspective(glm_rad(camera->fov), aspect, camera->near_plane,
-                   camera->far_plane, projection);
-  /* Model */
-  glmc_mul(projection, view, view);
-  glmc_mul(view, model, (vec4 *)mvp);
 }

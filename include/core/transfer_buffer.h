@@ -1,5 +1,5 @@
-#ifndef TRANSFER_BUFFER
-#define TRANSFER_BUFFER
+#ifndef TRANSFER_BUFFER_H
+#define TRANSFER_BUFFER_H
 
 #include <SDL3/SDL_gpu.h>
 

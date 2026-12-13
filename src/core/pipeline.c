@@ -1,43 +1,5 @@
+#include <core/blending.h>
 #include <core/pipeline.h>
-
-#define NUMBER_OF_VERTEX_BUFFERS 1
-#define NUMBER_OF_VERTEX_ATTRIBUTES 3
-
-/* Vertex attributes */
-const SDL_GPUVertexAttribute VERTEX_ATTRIBUTES[NUMBER_OF_VERTEX_ATTRIBUTES] = {
-    /* Position */
-    {
-        .location = 0,
-        .buffer_slot = 0,
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
-        .offset = 0,
-    },
-    /* Normal */
-    {
-        .location = 1,
-        .buffer_slot = 0,
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
-        .offset = sizeof(float) * 3,
-    },
-    /* Texture */
-    {
-        .location = 2,
-        .buffer_slot = 0,
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-        .offset = sizeof(float) * 3 + sizeof(float) * 3,
-    },
-};
-
-/* Blending */
-const SDL_GPUColorTargetBlendState BLEND_STATE = {
-    .enable_blend = true,
-    .color_blend_op = SDL_GPU_BLENDOP_ADD,
-    .alpha_blend_op = SDL_GPU_BLENDOP_ADD,
-    .src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
-    .dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
-    .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
-    .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
-};
 
 SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context,
                                          SDL_GPUShader *vertex_shader,
@@ -73,7 +35,7 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context,
                       {
                           .format = SDL_GetGPUSwapchainTextureFormat(
                               context->device, context->window),
-                          .blend_state = BLEND_STATE,
+                          .blend_state = STANDART_BLEND_STATE,
                       },
                   },
           },
