@@ -15,8 +15,6 @@ include_directories(include)
 target_sources(${PROJECT_NAME} PRIVATE
 		src/core/camera.c
 		src/core/device.c
-		src/core/mesh.c
-		src/core/mesh_2d.c
 		src/core/pipeline.c
 		src/core/pipeline_2d.c
 		src/core/sampler.c
@@ -24,6 +22,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/test_crate.c
 		src/core/texture.c
 		src/core/transfer_buffer.c
+		src/geometry/mesh.c
+		src/geometry/mesh_2d.c
 		src/main.c
 )
 

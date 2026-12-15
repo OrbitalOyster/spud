@@ -4,7 +4,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
 #include <cglm/types.h>
-#include <core/vertex.h>
+#include <geometry/vertex.h>
 
 struct Mesh {
   Uint32 number_of_vertices;

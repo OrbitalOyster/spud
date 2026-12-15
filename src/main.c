@@ -153,9 +153,15 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
       create_transfer_buffer(context->device, MAX_TRANSFER_BUFFER_SIZE);
 
   /* Meshes */
-  context->test_crate_mesh = create_test_crate_mesh(context->device);
-  if (upload_mesh(context->device, context->test_crate_mesh, transfer_buffer) ==
-      false) {
+  context->test_crate_mesh1 = create_test_crate_mesh(context->device);
+  if (upload_mesh(context->device, context->test_crate_mesh1,
+                  transfer_buffer) == false) {
+    SDL_Log("Unable to upload mesh: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  context->test_crate_mesh2 = create_test_crate_mesh(context->device);
+  if (upload_mesh(context->device, context->test_crate_mesh2,
+                  transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -298,10 +304,10 @@ void tick(struct Context *context, Uint64 delta) {
   if (context->d_pressed)
     context->camera->position[0] += 0.01f * (float)delta;
   if (context->q_pressed)
-    glmc_rotate(context->test_crate_mesh->model, 0.005f * (float)delta,
+    glmc_rotate(context->test_crate_mesh1->model, 0.005f * (float)delta,
                 (vec3){0.0f, 1.0f, 0.0f});
   if (context->e_pressed)
-    glmc_rotate(context->test_crate_mesh->model, 0.005f * (float)delta,
+    glmc_rotate(context->test_crate_mesh1->model, 0.005f * (float)delta,
                 (vec3){1.0f, 0.0f, 0.0f});
 }
 
@@ -322,6 +328,10 @@ constexpr SDL_FColor clear_color = {
     .g = 0.7f,
     .b = 0.8f,
     .a = 1.0f,
+};
+
+struct MeshPack {
+
 };
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
@@ -359,17 +369,18 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
+
     /* Vertices */
     SDL_BindGPUVertexBuffers(
         render_pass, 0,
         &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh->vertex_buffer, .offset = 0},
+            .buffer = context->test_crate_mesh2->vertex_buffer, .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
         render_pass,
         &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh->index_buffer, .offset = 0},
+            .buffer = context->test_crate_mesh2->index_buffer, .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
@@ -378,8 +389,46 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                         .sampler = context->sampler},
         1);
     /* Vertex uniforms */
+    struct VertexUniform vu2;
+    glmc_mat4_copy(context->test_crate_mesh2->model, vu2.model);
+    get_vp(context->camera,
+           (float)context->window_width / (float)context->window_height,
+           &vu2.vp);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu2,
+                                 sizeof(struct VertexUniform));
+    /* Fragment uniforms */
+    SDL_PushGPUFragmentUniformData(
+        command_buffer, 0,
+        &(struct FragmentUniforms){
+            .tint = {0.5f, 1.0f, 0.5f},
+            .camera_position = {*context->camera->position},
+        },
+        sizeof(struct FragmentUniforms));
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, context->test_crate_mesh2->number_of_indices, 1, 0, 0, 0);
+
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_crate_mesh1->vertex_buffer, .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){
+            .buffer = context->test_crate_mesh1->index_buffer, .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    // SDL_BindGPUFragmentSamplers(
+    //     render_pass, 0,
+    //     &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
+    //                                     .sampler = context->sampler},
+    //     1);
+    /* Vertex uniforms */
     struct VertexUniform vu;
-    glmc_mat4_copy(context->test_crate_mesh->model, vu.model);
+    glmc_mat4_copy(context->test_crate_mesh1->model, vu.model);
     get_vp(context->camera,
            (float)context->window_width / (float)context->window_height,
            &vu.vp);
@@ -395,7 +444,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         sizeof(struct FragmentUniforms));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_crate_mesh->number_of_indices, 1, 0, 0, 0);
+        render_pass, context->test_crate_mesh1->number_of_indices, 1, 0, 0, 0);
 
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
@@ -408,21 +457,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             .offset = 0},
         1);
     /* Indices */
-    SDL_BindGPUIndexBuffer(
-        render_pass,
-        &(SDL_GPUBufferBinding){
-            // .buffer = context->test_2d_mesh->index_buffer,
-            .buffer = text_mesh->index_buffer,
-            .offset = 0},
-        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    SDL_BindGPUIndexBuffer(render_pass,
+                           &(SDL_GPUBufferBinding){
+                               // .buffer = context->test_2d_mesh->index_buffer,
+                               .buffer = text_mesh->index_buffer,
+                               .offset = 0},
+                           SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
-    SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){
-            // .texture = context->test_crate_texture,
-            .texture = seq->atlas_texture,
-            .sampler = context->sampler},
-        1);
+    SDL_BindGPUFragmentSamplers(render_pass, 0,
+                                &(SDL_GPUTextureSamplerBinding){
+                                    // .texture = context->test_crate_texture,
+                                    .texture = seq->atlas_texture,
+                                    .sampler = context->sampler},
+                                1);
     /* Vertex uniforms */
     mat4 ortho;
     glmc_ortho(0.0f, (float)context->window_width,
@@ -433,7 +480,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
         // render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
-    render_pass, text_mesh->number_of_indices, 1, 0, 0, 0);
+        render_pass, text_mesh->number_of_indices, 1, 0, 0, 0);
 
     /* Done */
     SDL_EndGPURenderPass(render_pass);
@@ -462,7 +509,8 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   TTF_CloseFont(context->font);
   TTF_Quit();
 
-  free_mesh(context->device, context->test_crate_mesh);
+  free_mesh(context->device, context->test_crate_mesh1);
+  free_mesh(context->device, context->test_crate_mesh2);
   free_mesh_2d(context->device, context->test_2d_mesh);
   free_mesh_2d(context->device, text_mesh);
 
