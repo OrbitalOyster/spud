@@ -72,6 +72,30 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                                      present_mode))
     SDL_Log("Unable to set swapchain present mode: %s", SDL_GetError());
 
+  /* Depth testing */
+  context->depth_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+  if (!SDL_GPUTextureSupportsFormat(
+          context->device, context->depth_format, SDL_GPU_TEXTURETYPE_2D,
+          SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)) {
+    context->depth_format = SDL_GPU_TEXTUREFORMAT_D24_UNORM;
+    SDL_Log("Depth format unsupported");
+  }
+
+  context->depth_texture_create_info =
+      calloc(1, sizeof(SDL_GPUTextureCreateInfo));
+  *context->depth_texture_create_info = (SDL_GPUTextureCreateInfo){
+      .type = SDL_GPU_TEXTURETYPE_2D,
+      .format = context->depth_format,
+      .usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
+      .width = (Uint32)context->window_width,
+      .height = (Uint32)context->window_height,
+      .layer_count_or_depth = 1,
+      .num_levels = 1,
+      .sample_count = SDL_GPU_SAMPLECOUNT_1};
+
+  context->depth_texture =
+      SDL_CreateGPUTexture(context->device, context->depth_texture_create_info);
+
   /* Text engine */
   if (TTF_Init() == false) {
     SDL_Log("Unable to init ttf library: %s", SDL_GetError());
@@ -330,10 +354,6 @@ constexpr SDL_FColor clear_color = {
     .a = 1.0f,
 };
 
-struct MeshPack {
-
-};
-
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
 
@@ -347,16 +367,39 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_Log("Unable to acquire command buffer: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
   /* Swapchain */
   SDL_GPUTexture *swapchain_texture;
-  if (!SDL_WaitAndAcquireGPUSwapchainTexture(command_buffer, context->window,
-                                             &swapchain_texture, nullptr,
-                                             nullptr)) {
+  Uint32 swapchain_texture_width, swapchain_texture_height;
+  if (!SDL_WaitAndAcquireGPUSwapchainTexture(
+          command_buffer, context->window, &swapchain_texture,
+          &swapchain_texture_width, &swapchain_texture_height)) {
     SDL_Log("Unable to acquire swapchain texture: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
+  // SDL_Log("%u %u", swapchain_texture_width, swapchaintexture_height);
+  if (context->depth_texture_create_info->width != swapchain_texture_width ||
+      context->depth_texture_create_info->height != swapchain_texture_height) {
+    SDL_ReleaseGPUTexture(context->device, context->depth_texture);
+    context->depth_texture_create_info->width = swapchain_texture_width;
+    context->depth_texture_create_info->height = swapchain_texture_height;
+
+    context->depth_texture = SDL_CreateGPUTexture(
+        context->device, context->depth_texture_create_info);
+  }
+
   if (swapchain_texture != nullptr) {
+
+    SDL_GPUDepthStencilTargetInfo depth_target_info = {
+        .texture = context->depth_texture,
+        .clear_depth = 1.0f,
+        .load_op = SDL_GPU_LOADOP_CLEAR,
+        .store_op = SDL_GPU_STOREOP_DONT_CARE,
+        .stencil_load_op = SDL_GPU_LOADOP_DONT_CARE,
+        .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE,
+        .cycle = true};
+
     SDL_GPURenderPass *render_pass =
         SDL_BeginGPURenderPass(command_buffer,
                                &(SDL_GPUColorTargetInfo){
@@ -365,7 +408,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                    .load_op = SDL_GPU_LOADOP_CLEAR,
                                    .store_op = SDL_GPU_STOREOP_STORE,
                                },
-                               1, nullptr);
+                               1, &depth_target_info);
 
     /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
@@ -423,7 +466,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* Textures */
     // SDL_BindGPUFragmentSamplers(
     //     render_pass, 0,
-    //     &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
+    //     &(SDL_GPUTextureSamplerBinding){.texture =
+    //     context->test_crate_texture,
     //                                     .sampler = context->sampler},
     //     1);
     /* Vertex uniforms */
@@ -515,6 +559,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   free_mesh_2d(context->device, text_mesh);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
+  SDL_ReleaseGPUTexture(context->device, context->depth_texture);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_2d);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
