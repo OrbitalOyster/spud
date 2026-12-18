@@ -16,7 +16,7 @@ struct Mesh2D {
   SDL_GPUBuffer *index_buffer;
   Uint32 index_buffer_size;
   /* Translation, rotation, scale */
-  // mat4 model;
+  mat4 model;
 };
 
 struct Mesh2D *create_mesh_2d(SDL_GPUDevice *device, Uint32 number_of_vertices,

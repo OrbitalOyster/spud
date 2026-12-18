@@ -336,6 +336,7 @@ struct FragmentUniforms {
   vec3 tint;
   float _pad0;
   vec3 camera_position;
+  float _pad1;
 };
 
 struct VertexUniform {
