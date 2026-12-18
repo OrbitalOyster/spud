@@ -1,3 +1,4 @@
+#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -9,6 +10,7 @@
 #include <core/device.h>
 #include <core/pipeline.h>
 #include <core/pipeline_2d.h>
+#include <core/render_pass.h>
 #include <core/sampler.h>
 #include <core/shader.h>
 #include <core/test_crate.h>
@@ -189,6 +191,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+  glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
       {100.0f, 100.0f, 0.0f, 0.0f}, // Top-left
@@ -225,7 +228,6 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     total_vertices += (Uint32)s->num_vertices;
     total_indices += (Uint32)s->num_indices;
   }
-  // SDL_Log("Vertices: %u Indices: %u", total_vertices, total_indices);
 
   struct Vertex2D *text_mesh_vertices =
       calloc(total_vertices, sizeof(struct Vertex2D));
@@ -239,14 +241,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
           .u = s->uv[i].x,
           .v = s->uv[i].y,
       };
-      // SDL_Log("%d %f %f %f %f", i, text_mesh_vertices[i].x,
-      //         text_mesh_vertices[i].y, text_mesh_vertices[i].u,
-      //         text_mesh_vertices[i].v);
     }
     memcpy(text_mesh_indices, s->indices, (size_t)s->num_indices * sizeof(int));
-    // for (int i = 0; i < s->num_indices; i++) {
-    //   SDL_Log("%d", text_mesh_indices[i]);
-    // }
   }
 
   text_mesh =
@@ -347,13 +343,6 @@ struct VertexUniform {
   mat4 vp;
 };
 
-constexpr SDL_FColor clear_color = {
-    .r = 0.6f,
-    .g = 0.7f,
-    .b = 0.8f,
-    .a = 1.0f,
-};
-
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
 
@@ -391,24 +380,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
   if (swapchain_texture != nullptr) {
 
-    SDL_GPUDepthStencilTargetInfo depth_target_info = {
-        .texture = context->depth_texture,
-        .clear_depth = 1.0f,
-        .load_op = SDL_GPU_LOADOP_CLEAR,
-        .store_op = SDL_GPU_STOREOP_DONT_CARE,
-        .stencil_load_op = SDL_GPU_LOADOP_DONT_CARE,
-        .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE,
-        .cycle = true};
-
-    SDL_GPURenderPass *render_pass =
-        SDL_BeginGPURenderPass(command_buffer,
-                               &(SDL_GPUColorTargetInfo){
-                                   .texture = swapchain_texture,
-                                   .clear_color = clear_color,
-                                   .load_op = SDL_GPU_LOADOP_CLEAR,
-                                   .store_op = SDL_GPU_STOREOP_STORE,
-                               },
-                               1, &depth_target_info);
+    SDL_GPURenderPass *render_pass = create_render_pass(context, swapchain_texture, command_buffer);
 
     /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
@@ -518,8 +490,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     mat4 ortho;
     glmc_ortho(0.0f, (float)context->window_width,
                (float)context->window_height, 0.0f, 0.0f, 1.0f, ortho);
-    glmc_translate_x(ortho, 100);
-    glmc_translate_y(ortho, 50);
+    glmc_translate_x(ortho, (float)context->window_width / 2.0f);
+    glmc_translate_y(ortho, (float)context->window_height / 2.0f);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
