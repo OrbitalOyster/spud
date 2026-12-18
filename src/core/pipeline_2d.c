@@ -28,11 +28,11 @@ SDL_GPUGraphicsPipeline *create_pipeline_2d(struct Context *context,
               .front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
           },
       .depth_stencil_state = /* TODO: Don't need this for 2D */
-          {
-              .enable_depth_test = true,
-              .enable_depth_write = true,
-              .compare_op = SDL_GPU_COMPAREOP_LESS,
-          },
+      {
+          .enable_depth_test = true,
+          .enable_depth_write = true,
+          .compare_op = SDL_GPU_COMPAREOP_LESS,
+      },
       .target_info =
           {
               .num_color_targets = 1,

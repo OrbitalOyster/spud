@@ -19,6 +19,11 @@ struct Mesh {
   mat4 model;
 };
 
+struct Mesh *create_generic_mesh(SDL_GPUDevice *device,
+                                 Uint32 number_of_vertices, void *vertices,
+                                 Uint32 vertex_size, Uint32 number_of_indices,
+                                 Uint32 *indices);
+
 struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
                          struct Vertex *vertices, Uint32 number_of_indices,
                          Uint32 *indices);

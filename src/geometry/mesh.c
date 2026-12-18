@@ -3,9 +3,10 @@
 #include <geometry/mesh.h>
 #include <stdlib.h>
 
-struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
-                         struct Vertex *vertices, Uint32 number_of_indices,
-                         Uint32 *indices) {
+struct Mesh *create_generic_mesh(SDL_GPUDevice *device,
+                                 Uint32 number_of_vertices, void *vertices,
+                                 Uint32 vertex_size, Uint32 number_of_indices,
+                                 Uint32 *indices) {
   struct Mesh *result = calloc(1, sizeof(struct Mesh));
   *result = (struct Mesh){
       .number_of_vertices = number_of_vertices,
@@ -15,8 +16,7 @@ struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
   };
   glmc_mat4_identity(result->model);
   /* Size */
-  result->vertex_buffer_size =
-      result->number_of_vertices * sizeof(struct Vertex);
+  result->vertex_buffer_size = result->number_of_vertices * vertex_size;
   result->index_buffer_size = result->number_of_indices * sizeof(Uint32);
   /* Vertex buffer */
   result->vertex_buffer = SDL_CreateGPUBuffer(
@@ -38,6 +38,13 @@ struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
   }
   /* Done */
   return result;
+}
+
+struct Mesh *create_mesh(SDL_GPUDevice *device, Uint32 number_of_vertices,
+                         struct Vertex *vertices, Uint32 number_of_indices,
+                         Uint32 *indices) {
+  return create_generic_mesh(device, number_of_vertices, vertices,
+                             sizeof(struct Vertex), number_of_indices, indices);
 }
 
 bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,

@@ -1,4 +1,3 @@
-#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -37,8 +36,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   *appstate = context;
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
-  SDL_GetWindowSize(context->window, &context->window_width,
-                    &context->window_height);
+  SDL_GetWindowSizeInPixels(context->window, &context->window_width,
+                            &context->window_height);
   if (context->window == nullptr) {
     SDL_Log("Unable to create window: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -368,20 +367,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     return SDL_APP_FAILURE;
   }
 
-  // SDL_Log("%u %u", swapchain_texture_width, swapchaintexture_height);
   if (context->depth_texture_create_info->width != swapchain_texture_width ||
       context->depth_texture_create_info->height != swapchain_texture_height) {
     SDL_ReleaseGPUTexture(context->device, context->depth_texture);
     context->depth_texture_create_info->width = swapchain_texture_width;
     context->depth_texture_create_info->height = swapchain_texture_height;
-
     context->depth_texture = SDL_CreateGPUTexture(
         context->device, context->depth_texture_create_info);
   }
 
   if (swapchain_texture != nullptr) {
 
-    SDL_GPURenderPass *render_pass = create_render_pass(context, swapchain_texture, command_buffer);
+    SDL_GPURenderPass *render_pass =
+        create_render_pass(context, swapchain_texture, command_buffer);
 
     /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
@@ -437,12 +435,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             .buffer = context->test_crate_mesh1->index_buffer, .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
-    // SDL_BindGPUFragmentSamplers(
-    //     render_pass, 0,
-    //     &(SDL_GPUTextureSamplerBinding){.texture =
-    //     context->test_crate_texture,
-    //                                     .sampler = context->sampler},
-    //     1);
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
+                                        .sampler = context->sampler},
+        1);
     /* Vertex uniforms */
     struct VertexUniform vu;
     glmc_mat4_copy(context->test_crate_mesh1->model, vu.model);
