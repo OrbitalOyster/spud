@@ -37,7 +37,7 @@ SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context,
           {
               .num_color_targets = 1,
               .has_depth_stencil_target = true,
-              .depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT,
+              .depth_stencil_format = context->depth_format,
               .color_target_descriptions =
                   (SDL_GPUColorTargetDescription[]){
                       {

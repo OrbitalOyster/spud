@@ -29,15 +29,15 @@ SDL_GPUGraphicsPipeline *create_pipeline_2d(struct Context *context,
           },
       .depth_stencil_state = /* TODO: Don't need this for 2D */
       {
-          .enable_depth_test = true,
-          .enable_depth_write = true,
-          .compare_op = SDL_GPU_COMPAREOP_LESS,
+          .enable_depth_test = false,
+          // .enable_depth_write = false,
+          // .compare_op = SDL_GPU_COMPAREOP_LESS,
       },
       .target_info =
           {
               .num_color_targets = 1,
               .has_depth_stencil_target = true,
-              .depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT,
+              .depth_stencil_format = context->depth_format,
               .color_target_descriptions =
                   (SDL_GPUColorTargetDescription[]){
                       {
