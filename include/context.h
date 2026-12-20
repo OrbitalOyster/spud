@@ -21,7 +21,6 @@ struct Context {
   SDL_GPUGraphicsPipeline *pipeline_2d;
   TTF_TextEngine *text_engine;
   TTF_Font *font;
-  TTF_Text *fps_label;
   SDL_GPUSampler *sampler;
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;

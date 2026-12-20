@@ -22,6 +22,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/shader.c
 		src/core/test_crate.c
 		src/core/texture.c
+		src/core/text.c
 		src/core/transfer_buffer.c
 		src/geometry/mesh.c
 		src/geometry/mesh_2d.c
