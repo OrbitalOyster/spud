@@ -1,6 +1,4 @@
-#include "SDL3/SDL_log.h"
-#include "core/text.h"
-#include <stdio.h>
+#include "gui/font.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -18,6 +16,7 @@
 #include <core/test_crate.h>
 #include <core/texture.h>
 #include <core/transfer_buffer.h>
+#include <gui/label.h>
 #include <stdlib.h>
 
 constexpr char lorem_ipsum[] =
@@ -28,11 +27,6 @@ constexpr char lorem_ipsum[] =
     "velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint "
     "occaecat cupidatat non proident, sunt in culpa qui officia deserunt "
     "mollit anim id est laborum.";
-
-// struct Mesh2D *text_meshes[2];
-// SDL_GPUTexture *font_textures[2];
-
-struct Text *my_text;
 
 /* For future reference */
 void compute_normal(vec3 v0, vec3 v1, vec3 v2, vec3 dest_normal) {
@@ -122,12 +116,11 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Font */
-  context->font = TTF_OpenFont("assets/fonts/Lunasima-Regular.ttf", 36.0f);
+  context->font = create_font("assets/fonts/Lunasima-Regular.ttf", 36.0f, TTF_STYLE_UNDERLINE);
   if (context->font == nullptr) {
-    SDL_Log("Unable to load font: %s", SDL_GetError());
+    SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  TTF_SetFontStyle(context->font, TTF_STYLE_UNDERLINE);
 
   /* Load shaders */
   SDL_GPUShader *vertex_shader =
@@ -228,64 +221,9 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
-  my_text = create_text(context->device, transfer_buffer, context->text_engine, context->font, lorem_ipsum);
-
-  // context->fps_label =
-  //     TTF_CreateText(context->text_engine, context->font, lorem_ipsum, 0);
-  // if (!context->fps_label) {
-  //   SDL_Log("Unable to create label: %s", SDL_GetError());
-  //   return SDL_APP_FAILURE;
-  // }
-
-  // TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(context->fps_label);
-  // /* Count vertices and indices */
-  // // Uint32 total_vertices = 0;
-  // // Uint32 total_indices = 0;
-  // // for (TTF_GPUAtlasDrawSequence *s = seq; s != nullptr; s = s->next) {
-  // //   total_vertices += (Uint32)s->num_vertices;
-  // //   total_indices += (Uint32)s->num_indices;
-  // // }
-
-  // int n = 0;
-  // for (TTF_GPUAtlasDrawSequence *s = seq; s != nullptr; s = s->next) {
-  //   struct Vertex2D *text_mesh_vertices =
-  //       calloc((size_t)s->num_vertices, sizeof(struct Vertex2D));
-  //   Uint32 *text_mesh_indices = calloc((size_t)s->num_indices, sizeof(Uint32));
-
-  //   font_textures[n] = s->atlas_texture;
-
-  //   for (int i = 0; i < s->num_vertices; i++) {
-  //     text_mesh_vertices[i] = (struct Vertex2D){
-  //         .x = s->xy[i].x,
-  //         .y = -s->xy[i].y,
-  //         .u = s->uv[i].x,
-  //         .v = s->uv[i].y,
-  //     };
-
-  //     if (s->atlas_texture == NULL) {
-  //       text_mesh_vertices[i].u = -1.0f;
-  //       text_mesh_vertices[i].v = -1.0f;
-  //     }
-  //   }
-  //   memcpy(text_mesh_indices, s->indices,
-  //          (size_t)s->num_indices * sizeof(Uint32));
-  //   text_meshes[n] = create_mesh_2d(context->device, (Uint32)s->num_vertices,
-  //                                   text_mesh_vertices, (Uint32)s->num_indices,
-  //                                   text_mesh_indices);
-
-  //   // free(text_mesh_vertices);
-  //   // free(text_mesh_indices);
-
-  //   if (upload_mesh_2d(context->device, text_meshes[n], transfer_buffer) ==
-  //       false) {
-  //     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
-  //     return SDL_APP_FAILURE;
-  //   }
-
-  //   n++;
-  //   SDL_Log("vertices: %d; indices: %d; n: %d", s->num_vertices, s->num_indices,
-  //           n);
-  // }
+  context->fps_label =
+      create_label(context->device, transfer_buffer, context->text_engine,
+                   context->font, lorem_ipsum);
 
   free_transfer_buffer(context->device, transfer_buffer);
 
@@ -498,13 +436,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
 
-    for (int n = 0; n < 2; n++) {
+    for (unsigned n = 0; n < context->fps_label->number_of_sequences; n++) {
       /* Vertices */
       SDL_BindGPUVertexBuffers(
           render_pass, 0,
           &(SDL_GPUBufferBinding){
               // .buffer = context->test_2d_mesh->vertex_buffer,
-              .buffer = my_text->meshes[n]->vertex_buffer,
+              .buffer = context->fps_label->meshes[n]->vertex_buffer,
               .offset = 0},
           1);
       /* Indices */
@@ -512,16 +450,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
           render_pass,
           &(SDL_GPUBufferBinding){
               // .buffer = context->test_2d_mesh->index_buffer,
-              .buffer = my_text->meshes[n]->index_buffer,
+              .buffer = context->fps_label->meshes[n]->index_buffer,
               .offset = 0},
           SDL_GPU_INDEXELEMENTSIZE_32BIT);
       /* Textures */
-      if (my_text->textures[n] != NULL)
+      if (context->fps_label->textures[n] != NULL)
         SDL_BindGPUFragmentSamplers(
             render_pass, 0,
             &(SDL_GPUTextureSamplerBinding){
                 // .texture = context->test_crate_texture,
-                .texture = my_text->textures[n],
+                .texture = context->fps_label->textures[n],
                 .sampler = context->sampler},
             1);
       /* Vertex uniforms */
@@ -536,7 +474,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
       /* Draw call */
       SDL_DrawGPUIndexedPrimitives(
           // render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
-          render_pass, my_text->meshes[n]->number_of_indices, 1, 0, 0, 0);
+          render_pass, context->fps_label->meshes[n]->number_of_indices, 1, 0,
+          0, 0);
     }
 
     /* Done */
@@ -561,16 +500,14 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
-  TTF_DestroyText(my_text->ttf_text);
   TTF_DestroyGPUTextEngine(context->text_engine);
-  TTF_CloseFont(context->font);
   TTF_Quit();
 
   free_mesh(context->device, context->test_crate_mesh1);
   free_mesh(context->device, context->test_crate_mesh2);
   free_mesh_2d(context->device, context->test_2d_mesh);
-  free_mesh_2d(context->device, my_text->meshes[0]);
-  free_mesh_2d(context->device, my_text->meshes[1]);
+  free_font(context->font);
+  free_label(context->device, context->fps_label);
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->depth_texture);

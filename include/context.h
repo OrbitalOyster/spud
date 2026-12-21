@@ -1,7 +1,6 @@
 #ifndef CONTEXT_H
 #define CONTEXT_H
 
-#include "SDL3/SDL_gpu.h"
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <geometry/mesh.h>
@@ -20,7 +19,8 @@ struct Context {
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUGraphicsPipeline *pipeline_2d;
   TTF_TextEngine *text_engine;
-  TTF_Font *font;
+  struct Font *font;
+  struct Label *fps_label;
   SDL_GPUSampler *sampler;
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;
