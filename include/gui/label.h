@@ -14,10 +14,11 @@ struct Label {
   SDL_GPUTexture **textures;
 };
 
-struct Label *create_label(SDL_GPUDevice *device,
+bool update_label_geometry(SDL_GPUDevice *device,
                            SDL_GPUTransferBuffer *transfer_buffer,
-                           TTF_TextEngine *text_engine, struct Font *font,
-                           const char *s);
+                           struct Label *label);
+struct Label *create_label(TTF_TextEngine *text_engine, struct Font *font,
+                           const char *str);
 
 void free_label(struct SDL_GPUDevice *device, struct Label *label);
 

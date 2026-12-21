@@ -2,15 +2,17 @@
 #define VERTEX_2D_H
 
 #include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_stdinc.h>
 
 /* 2D vertex for sprites and fonts */
 struct Vertex2D {
   float x, y;
   float u, v;
+  Uint8 r, g, b, a;
 };
 
 constexpr int NUMBER_OF_VERTEX_2D_BUFFERS = 1;
-constexpr int NUMBER_OF_VERTEX_2D_ATTRIBUTES = 2;
+constexpr int NUMBER_OF_VERTEX_2D_ATTRIBUTES = 3;
 
 /* Vertex attributes */
 constexpr SDL_GPUVertexAttribute
@@ -28,6 +30,13 @@ constexpr SDL_GPUVertexAttribute
             .buffer_slot = 0,
             .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
             .offset = sizeof(float) * 2,
+        },
+        /* Color */
+        {
+            .location = 2,
+            .buffer_slot = 0,
+            .format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
+            .offset = sizeof(float) * 4,
         },
 };
 

@@ -1,6 +1,7 @@
 #ifndef CONTEXT_H
 #define CONTEXT_H
 
+#include "SDL3/SDL_gpu.h"
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <geometry/mesh.h>
@@ -11,6 +12,7 @@ struct Context {
   SDL_Window *window;
   int window_width, window_height;
   SDL_GPUDevice *device;
+  SDL_GPUTransferBuffer *transfer_buffer;
 
   SDL_GPUTextureFormat depth_format;
   SDL_GPUTextureCreateInfo *depth_texture_create_info;

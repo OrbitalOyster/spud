@@ -1,4 +1,4 @@
-#include "gui/font.h"
+#include "SDL3/SDL_log.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -16,6 +16,7 @@
 #include <core/test_crate.h>
 #include <core/texture.h>
 #include <core/transfer_buffer.h>
+#include <gui/font.h>
 #include <gui/label.h>
 #include <stdlib.h>
 
@@ -116,7 +117,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Font */
-  context->font = create_font("assets/fonts/Lunasima-Regular.ttf", 36.0f, TTF_STYLE_UNDERLINE);
+  context->font = create_font("assets/fonts/MartianMono-Regular.ttf", 32.0f,
+                              TTF_STYLE_UNDERLINE);
   if (context->font == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -182,29 +184,29 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   /* Transfer buffer */
   constexpr int MAX_TRANSFER_BUFFER_SIZE =
       1024 * 64 * 5; /* TODO: No magic numbers */
-  SDL_GPUTransferBuffer *transfer_buffer =
+  context->transfer_buffer =
       create_transfer_buffer(context->device, MAX_TRANSFER_BUFFER_SIZE);
 
   /* Meshes */
   context->test_crate_mesh1 = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh1,
-                  transfer_buffer) == false) {
+                  context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   context->test_crate_mesh2 = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh2,
-                  transfer_buffer) == false) {
+                  context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 100.0f, 0.0f, 0.0f}, // Top-left
-      {200.0f, 100.0f, 1.0f, 0.0f}, // Top-right
-      {200.0f, 200.0f, 1.0f, 1.0f}, // Bottom-right
-      {100.0f, 200.0f, 0.0f, 1.0f}, // Bottom-left
+      {100.0f, 100.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Top-left
+      {200.0f, 100.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Top-right
+      {200.0f, 200.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Bottom-right
+      {100.0f, 200.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Bottom-left
 
       // {1.0f, 4.0f, 0.009766f, 0.0f},
       // {9.0f, 4.0f, 0.017578f, 0.0f},
@@ -215,17 +217,15 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
   context->test_2d_mesh =
       create_mesh_2d(context->device, 4, vertices_2d, 6, indices_2d);
-  if (upload_mesh_2d(context->device, context->test_2d_mesh, transfer_buffer) ==
+  if (upload_mesh_2d(context->device, context->test_2d_mesh, context->transfer_buffer) ==
       false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
   context->fps_label =
-      create_label(context->device, transfer_buffer, context->text_engine,
-                   context->font, lorem_ipsum);
-
-  free_transfer_buffer(context->device, transfer_buffer);
+      create_label(context->text_engine, context->font, lorem_ipsum);
+  update_label_geometry(context->device, context->transfer_buffer, context->fps_label);
 
   /* Default camera */
   context->camera = create_camera();
@@ -265,6 +265,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     case SDLK_F:
       vec3 center = {0.0f, 0.0f, 0.0f};
       camera_look_at(context->camera, center);
+      break;
+    case SDLK_T:
+      TTF_SetFontSize(context->font->ttf_font, 16.0f);
+      update_label_geometry(context->device, context->transfer_buffer, context->fps_label);
       break;
     }
     break;
@@ -500,14 +504,14 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
-  TTF_DestroyGPUTextEngine(context->text_engine);
-  TTF_Quit();
-
   free_mesh(context->device, context->test_crate_mesh1);
   free_mesh(context->device, context->test_crate_mesh2);
   free_mesh_2d(context->device, context->test_2d_mesh);
-  free_font(context->font);
   free_label(context->device, context->fps_label);
+  free_font(context->font);
+
+  TTF_DestroyGPUTextEngine(context->text_engine);
+  TTF_Quit();
 
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->depth_texture);
@@ -516,6 +520,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);
+  free_transfer_buffer(context->device, context->transfer_buffer);
   SDL_DestroyGPUDevice(context->device);
   SDL_DestroyWindow(context->window);
   free(context);

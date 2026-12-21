@@ -1,3 +1,5 @@
+#include "SDL3/SDL_log.h"
+#include "SDL3_ttf/SDL_ttf.h"
 #include <gui/font.h>
 #include <stdlib.h>
 
@@ -13,4 +15,7 @@ struct Font *create_font(const char *filename, float size,
   return result;
 }
 
-void free_font(struct Font *font) { TTF_CloseFont(font->ttf_font); }
+void free_font(struct Font *font) {
+  TTF_CloseFont(font->ttf_font);
+  free(font);
+}
