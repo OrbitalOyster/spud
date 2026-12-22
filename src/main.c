@@ -41,7 +41,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                           [[maybe_unused]] char *argv[]) {
   SDL_Log("Initializing...");
   struct Context *context = calloc(1, sizeof(struct Context));
-  context->my_var = 18.0f;
+  context->my_var = 64.0f;
   *appstate = context;
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
@@ -203,10 +203,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 100.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Top-left
-      {200.0f, 100.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Top-right
-      {200.0f, 200.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Bottom-right
-      {100.0f, 200.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, // Bottom-left
+      {100.0f, 100.0f, 0.0f, 0.0f, 255, 255, 255, 255}, // Top-left
+      {1124.0f, 100.0f, 1.0f, 0.0f, 255, 255, 255, 255}, // Top-right
+      {1124.0f, 1124.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
+      {100.0f, 1124.0f, 0.0f, 1.0f, 255, 255, 255, 255}, // Bottom-left
 
       // {1.0f, 4.0f, 0.009766f, 0.0f},
       // {9.0f, 4.0f, 0.017578f, 0.0f},
@@ -223,7 +223,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
-  context->fps_label = create_label(context->text_engine, context->font, lorem_ipsum);
+  context->fps_label =
+      create_label(context->text_engine, context->font, lorem_ipsum);
   update_label_geometry(context->device, context->transfer_buffer,
                         context->fps_label);
 
@@ -267,7 +268,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
       camera_look_at(context->camera, center);
       break;
     case SDLK_T:
-      context->my_var-=2;
+      context->my_var -= 2;
       TTF_SetFontSize(context->font->ttf_font, context->my_var);
       update_label_geometry(context->device, context->transfer_buffer,
                             context->fps_label);
@@ -445,6 +446,40 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
 
+
+
+
+
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
+                                .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
+                                .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){//.texture = context->test_crate_texture,
+       .texture = context->fps_label->sequence->atlas_texture,
+                                        .sampler = context->sampler},
+        1);
+    /* Vertex uniforms */
+    mat4 ortho0;
+    glmc_ortho(0.0f, (float)swapchain_texture_width,
+               (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+
+
+
     for (unsigned n = 0; n < context->fps_label->number_of_sequences; n++) {
       /* Vertices */
       SDL_BindGPUVertexBuffers(
@@ -468,8 +503,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
             render_pass, 0,
             &(SDL_GPUTextureSamplerBinding){
                 // .texture = context->test_crate_texture,
-                // .texture = context->fps_label->textures[n],
-                .texture = context->fps_label->sequence->atlas_texture,
+                .texture = context->fps_label->textures[n],
                 .sampler = context->sampler},
             1);
       /* Vertex uniforms */

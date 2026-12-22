@@ -24,7 +24,8 @@ SDL_GPUGraphicsPipeline *create_pipeline_2d(struct Context *context,
       .rasterizer_state =
           {
               .fill_mode = SDL_GPU_FILLMODE_FILL,
-              .cull_mode = SDL_GPU_CULLMODE_FRONT, /* Important */
+              // .cull_mode = SDL_GPU_CULLMODE_FRONT, /* Important */
+              .cull_mode = SDL_GPU_CULLMODE_NONE,
               .front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
           },
       .depth_stencil_state = /* TODO: Don't need this for 2D */

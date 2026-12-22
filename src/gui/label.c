@@ -58,7 +58,7 @@ bool update_label_geometry(SDL_GPUDevice *device,
           .b = b,
           .a = a,
       };
-      SDL_Log("x: %f y: %f u: %f v: %f", vertices[i].x, vertices[i].y, vertices[i].u, vertices[i].v);
+      // SDL_Log("x: %f y: %f u: %f v: %f", vertices[i].x, vertices[i].y, vertices[i].u, vertices[i].v);
       /* Set uv coordinates to -1 for solid fill */
       if (s->atlas_texture == nullptr) {
         vertices[i].u = -1.0f;
