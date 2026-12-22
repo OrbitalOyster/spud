@@ -20,6 +20,8 @@ struct Context {
 
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUGraphicsPipeline *pipeline_2d;
+  SDL_GPUGraphicsPipeline *pipeline_text;
+
   TTF_TextEngine *text_engine;
   struct Font *font1;
   struct Font *font2;

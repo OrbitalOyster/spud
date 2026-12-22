@@ -149,6 +149,15 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
+  SDL_GPUShader *vertex_text_shader =
+      load_shader(context->device, "assets/shaders/bin/text.vert", 0, 1);
+  SDL_GPUShader *fragment_text_shader =
+      load_shader(context->device, "assets/shaders/bin/text.frag", 1, 0);
+  if (vertex_text_shader == nullptr || fragment_text_shader == nullptr) {
+    SDL_Log("Unable to load shaders");
+    return SDL_APP_FAILURE;
+  }
+
   /* Pipeline */
   context->pipeline = create_pipeline(context, vertex_shader, fragment_shader);
   if (context->pipeline == nullptr) {
@@ -167,6 +176,9 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   /* Release shaders */
   SDL_ReleaseGPUShader(context->device, vertex_shader);
   SDL_ReleaseGPUShader(context->device, fragment_shader);
+
+  SDL_ReleaseGPUShader(context->device, vertex_text_shader);
+  SDL_ReleaseGPUShader(context->device, fragment_text_shader);
 
   SDL_ReleaseGPUShader(context->device, vertex_2d_shader);
   SDL_ReleaseGPUShader(context->device, fragment_2d_shader);
@@ -209,10 +221,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 100.0f, 0.0f, 0.0f, 255, 255, 255, 255},   // Top-left
-      {1124.0f, 100.0f, 1.0f, 0.0f, 255, 255, 255, 255},  // Top-right
-      {1124.0f, 1124.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
-      {100.0f, 1124.0f, 0.0f, 1.0f, 255, 255, 255, 255},  // Bottom-left
+      {100.0f, 500.0f, 0.0f, 0.0f, 255, 255, 255, 255}, // Top-left
+      {300.0f, 500.0f, 1.0f, 0.0f, 255, 255, 255, 255}, // Top-right
+      {300.0f, 700.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
+      {100.0f, 700.0f, 0.0f, 1.0f, 255, 255, 255, 255}, // Bottom-left
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
@@ -447,36 +459,32 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
 
-    // /* Vertices */
-    // SDL_BindGPUVertexBuffers(
-    //     render_pass, 0,
-    //     &(SDL_GPUBufferBinding){.buffer =
-    //     context->test_2d_mesh->vertex_buffer,
-    //                             .offset = 0},
-    //     1);
-    // /* Indices */
-    // SDL_BindGPUIndexBuffer(
-    //     render_pass,
-    //     &(SDL_GPUBufferBinding){.buffer =
-    //     context->test_2d_mesh->index_buffer,
-    //                             .offset = 0},
-    //     SDL_GPU_INDEXELEMENTSIZE_32BIT);
-    // /* Textures */
-    // SDL_BindGPUFragmentSamplers(
-    //     render_pass, 0,
-    //     &(SDL_GPUTextureSamplerBinding){//.texture =
-    //     context->test_crate_texture,
-    //    .texture = context->fps_label->sequence->atlas_texture,
-    //                                     .sampler = context->sampler},
-    //     1);
-    // /* Vertex uniforms */
-    // mat4 ortho0;
-    // glmc_ortho(0.0f, (float)swapchain_texture_width,
-    //            (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
-    // SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
-    // /* Draw call */
-    // SDL_DrawGPUIndexedPrimitives(
-    //     render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
+                                .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
+                                .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
+                                        .sampler = context->sampler},
+        1);
+    /* Vertex uniforms */
+    mat4 ortho0;
+    glmc_ortho(0.0f, (float)swapchain_texture_width,
+               (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
     for (unsigned n = 0; n < context->fps_label->number_of_sequences; n++) {
       /* Vertices */
@@ -505,8 +513,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
       mat4 ortho;
       glmc_ortho(0.0f, (float)swapchain_texture_width,
                  (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho);
-      // glmc_translate_x(ortho, (float)context->window_width / 2.0f);
-      // glmc_translate_y(ortho, (float)context->window_height / 2.0f);
       glmc_translate_x(ortho, 32.0f);
       glmc_translate_y(ortho, 64.0f);
       SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
