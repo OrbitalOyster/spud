@@ -41,7 +41,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                           [[maybe_unused]] char *argv[]) {
   SDL_Log("Initializing...");
   struct Context *context = calloc(1, sizeof(struct Context));
-  context->my_var = 0.0f;
+  context->my_var = 18.0f;
   *appstate = context;
   /* Window */
   context->window = SDL_CreateWindow("Spud", 640, 480, SDL_WINDOW_RESIZABLE);
@@ -117,8 +117,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Font */
-  context->font = create_font("assets/fonts/MartianMono-Regular.ttf", 32.0f,
-                              TTF_STYLE_UNDERLINE);
+  context->font = create_font("assets/fonts/MartianMono-Regular.ttf",
+                              context->my_var, TTF_STYLE_NORMAL);
   if (context->font == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
@@ -217,15 +217,15 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
   context->test_2d_mesh =
       create_mesh_2d(context->device, 4, vertices_2d, 6, indices_2d);
-  if (upload_mesh_2d(context->device, context->test_2d_mesh, context->transfer_buffer) ==
-      false) {
+  if (upload_mesh_2d(context->device, context->test_2d_mesh,
+                     context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
-  context->fps_label =
-      create_label(context->text_engine, context->font, lorem_ipsum);
-  update_label_geometry(context->device, context->transfer_buffer, context->fps_label);
+  context->fps_label = create_label(context->text_engine, context->font, lorem_ipsum);
+  update_label_geometry(context->device, context->transfer_buffer,
+                        context->fps_label);
 
   /* Default camera */
   context->camera = create_camera();
@@ -267,8 +267,11 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
       camera_look_at(context->camera, center);
       break;
     case SDLK_T:
-      TTF_SetFontSize(context->font->ttf_font, 16.0f);
-      update_label_geometry(context->device, context->transfer_buffer, context->fps_label);
+      context->my_var-=2;
+      TTF_SetFontSize(context->font->ttf_font, context->my_var);
+      update_label_geometry(context->device, context->transfer_buffer,
+                            context->fps_label);
+      SDL_Log("Font size: %f", context->my_var);
       break;
     }
     break;
@@ -351,6 +354,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     context->depth_texture_create_info->height = swapchain_texture_height;
     context->depth_texture = SDL_CreateGPUTexture(
         context->device, context->depth_texture_create_info);
+    SDL_Log("Resized swapchain to %dx%d", swapchain_texture_width,
+            swapchain_texture_height);
   }
 
   if (swapchain_texture != nullptr) {
@@ -458,18 +463,19 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
               .offset = 0},
           SDL_GPU_INDEXELEMENTSIZE_32BIT);
       /* Textures */
-      if (context->fps_label->textures[n] != NULL)
+      if (context->fps_label->textures[n] != nullptr)
         SDL_BindGPUFragmentSamplers(
             render_pass, 0,
             &(SDL_GPUTextureSamplerBinding){
                 // .texture = context->test_crate_texture,
-                .texture = context->fps_label->textures[n],
+                // .texture = context->fps_label->textures[n],
+                .texture = context->fps_label->sequence->atlas_texture,
                 .sampler = context->sampler},
             1);
       /* Vertex uniforms */
       mat4 ortho;
-      glmc_ortho(0.0f, (float)context->window_width,
-                 (float)context->window_height, 0.0f, 0.0f, 1.0f, ortho);
+      glmc_ortho(0.0f, (float)swapchain_texture_width,
+                 (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho);
       // glmc_translate_x(ortho, (float)context->window_width / 2.0f);
       // glmc_translate_y(ortho, (float)context->window_height / 2.0f);
       glmc_translate_x(ortho, 10.0f);

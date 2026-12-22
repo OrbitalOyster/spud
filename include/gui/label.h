@@ -9,6 +9,9 @@
 
 struct Label {
   TTF_Text *ttf_text;
+
+  TTF_GPUAtlasDrawSequence *sequence;
+
   unsigned number_of_sequences;
   struct Mesh2D **meshes;
   SDL_GPUTexture **textures;

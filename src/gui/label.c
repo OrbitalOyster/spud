@@ -1,3 +1,4 @@
+#include "SDL3/SDL_log.h"
 #include "SDL3/SDL_stdinc.h"
 #include "SDL3_ttf/SDL_ttf.h"
 #include <gui/label.h>
@@ -14,18 +15,21 @@ static unsigned get_number_of_sequences(TTF_GPUAtlasDrawSequence *sequence) {
 bool update_label_geometry(SDL_GPUDevice *device,
                            SDL_GPUTransferBuffer *transfer_buffer,
                            struct Label *label) {
-
   /* Free existing data */
   for (unsigned n = 0; n < label->number_of_sequences; n++) {
     free_mesh_2d(device, label->meshes[n]);
   }
+  free(label->textures);
+  free(label->meshes);
 
-  TTF_GPUAtlasDrawSequence *sequence = TTF_GetGPUTextDrawData(label->ttf_text);
-  if (sequence == nullptr) {
+  // TTF_GPUAtlasDrawSequence *sequence = TTF_GetGPUTextDrawData(label->ttf_text);
+  label->sequence = TTF_GetGPUTextDrawData(label->ttf_text);
+
+  if (label->sequence == nullptr) {
     SDL_Log("Unable to get ttf sequence: %s", SDL_GetError());
     return false;
   }
-  label->number_of_sequences = get_number_of_sequences(sequence);
+  label->number_of_sequences = get_number_of_sequences(label->sequence);
   label->textures =
       calloc(label->number_of_sequences, sizeof(SDL_GPUTexture *));
   label->meshes = calloc(label->number_of_sequences, sizeof(struct Mesh2D *));
@@ -36,11 +40,12 @@ bool update_label_geometry(SDL_GPUDevice *device,
 
   unsigned n = 0;
   /* For every text sequence */
-  for (TTF_GPUAtlasDrawSequence *s = sequence; s != nullptr; s = s->next) {
+  for (TTF_GPUAtlasDrawSequence *s = label->sequence; s != nullptr; s = s->next) {
     struct Vertex2D *vertices =
         calloc((size_t)s->num_vertices, sizeof(struct Vertex2D));
-    Uint32 *indices = calloc((size_t)s->num_indices, sizeof(Uint32));
+    Uint32 *indices = calloc((size_t)s->num_indices, sizeof(int));
     label->textures[n] = s->atlas_texture;
+    SDL_Log("%p", (void *)s->atlas_texture);
     /* Copy vertices */
     for (int i = 0; i < s->num_vertices; i++) {
       vertices[i] = (struct Vertex2D){
@@ -53,8 +58,9 @@ bool update_label_geometry(SDL_GPUDevice *device,
           .b = b,
           .a = a,
       };
+      SDL_Log("x: %f y: %f u: %f v: %f", vertices[i].x, vertices[i].y, vertices[i].u, vertices[i].v);
       /* Set uv coordinates to -1 for solid fill */
-      if (s->atlas_texture == NULL) {
+      if (s->atlas_texture == nullptr) {
         vertices[i].u = -1.0f;
         vertices[i].v = -1.0f;
       }
@@ -68,10 +74,11 @@ bool update_label_geometry(SDL_GPUDevice *device,
       SDL_Log("Unable to upload mesh: %s", SDL_GetError());
       return false;
     }
-    /* Free tmp pointers */
+    /* Free tmp pointers (?) */
     free(vertices);
     free(indices);
     n++;
+    // SDL_Log("%d %u %u", n, s->num_vertices, s->num_indices);
   }
   return true;
 }
@@ -86,7 +93,7 @@ struct Label *create_label(TTF_TextEngine *text_engine, struct Font *font,
     return nullptr;
   }
 
-  TTF_SetTextColor(result->ttf_text, 50, 50, 250, 255);
+  TTF_SetTextColor(result->ttf_text, 100, 100, 150, 255);
 
   /* Done */
   return result;

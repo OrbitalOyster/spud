@@ -69,7 +69,7 @@ bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
                             .size = mesh->vertex_buffer_size,
                             .offset = 0,
                         },
-                        false);
+                        true);
   /* Upload index buffer */
   SDL_UploadToGPUBuffer(copy_pass,
                         &(SDL_GPUTransferBufferLocation){
@@ -81,7 +81,7 @@ bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
                             .size = mesh->index_buffer_size,
                             .offset = 0,
                         },
-                        false);
+                        true);
   /* Submit commands */
   SDL_EndGPUCopyPass(copy_pass);
   if (SDL_SubmitGPUCommandBuffer(command_buffer) == false) {
