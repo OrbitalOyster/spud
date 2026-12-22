@@ -5,9 +5,9 @@
 #include <context.h>
 
 constexpr SDL_FColor clear_color = {
-    .r = 0.6f,
-    .g = 0.7f,
-    .b = 0.8f,
+    .r = 49.0f / 255.0f,
+    .g = 50.f / 255.0f,
+    .b = 68.f / 255.0f,
     .a = 1.0f,
 };
 

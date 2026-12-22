@@ -1,5 +1,3 @@
-#include "SDL3/SDL_log.h"
-#include "SDL3_ttf/SDL_ttf.h"
 #include <gui/font.h>
 #include <stdlib.h>
 
@@ -11,7 +9,7 @@ struct Font *create_font(const char *filename, float size,
     SDL_Log("Unable to load font: %s", SDL_GetError());
     return nullptr;
   }
-  TTF_SetFontHinting(result->ttf_font, TTF_HINTING_LIGHT_SUBPIXEL);
+  TTF_SetFontHinting(result->ttf_font, TTF_HINTING_NORMAL);
   TTF_SetFontStyle(result->ttf_font, style);
   return result;
 }

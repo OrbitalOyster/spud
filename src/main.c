@@ -1,4 +1,3 @@
-#include "SDL3/SDL_log.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -22,9 +21,9 @@
 
 constexpr char lorem_ipsum[] =
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod "
-    "tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim "
+    "tempor incididunt ut labore et dolore magna aliqua. \nUt enim ad minim "
     "veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea "
-    "commodo consequat. Duis aute irure dolor in reprehenderit in voluptate "
+    "commodo consequat. \nDuis aute irure dolor in reprehenderit in voluptate "
     "velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint "
     "occaecat cupidatat non proident, sunt in culpa qui officia deserunt "
     "mollit anim id est laborum.";
@@ -116,10 +115,17 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to create text engine: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  /* Font */
-  context->font = create_font("assets/fonts/MartianMono-Regular.ttf",
-                              context->my_var, TTF_STYLE_NORMAL);
-  if (context->font == nullptr) {
+  /* Fonts */
+  context->font1 = create_font("assets/fonts/MartianMono-Regular.ttf", 16.0f,
+                               TTF_STYLE_NORMAL);
+  if (context->font1 == nullptr) {
+    SDL_Log("Unable to create font: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  context->font2 = create_font("assets/fonts/Lunasima-Regular.ttf", 32.0f,
+                               TTF_STYLE_UNDERLINE);
+  if (context->font2 == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -203,15 +209,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 100.0f, 0.0f, 0.0f, 255, 255, 255, 255}, // Top-left
-      {1124.0f, 100.0f, 1.0f, 0.0f, 255, 255, 255, 255}, // Top-right
+      {100.0f, 100.0f, 0.0f, 0.0f, 255, 255, 255, 255},   // Top-left
+      {1124.0f, 100.0f, 1.0f, 0.0f, 255, 255, 255, 255},  // Top-right
       {1124.0f, 1124.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
-      {100.0f, 1124.0f, 0.0f, 1.0f, 255, 255, 255, 255}, // Bottom-left
-
-      // {1.0f, 4.0f, 0.009766f, 0.0f},
-      // {9.0f, 4.0f, 0.017578f, 0.0f},
-      // {9.0f, 15.0f, 0.017578f, 0.010742f},
-      // {1.0f, 15.0f, 0.009766f, 0.010742f},
+      {100.0f, 1124.0f, 0.0f, 1.0f, 255, 255, 255, 255},  // Bottom-left
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
@@ -224,7 +225,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   }
 
   context->fps_label =
-      create_label(context->text_engine, context->font, lorem_ipsum);
+      create_label(context->text_engine, context->font1,
+                   (SDL_Color){205, 214, 214, 255}, lorem_ipsum);
   update_label_geometry(context->device, context->transfer_buffer,
                         context->fps_label);
 
@@ -269,10 +271,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
       break;
     case SDLK_T:
       context->my_var -= 2;
-      TTF_SetFontSize(context->font->ttf_font, context->my_var);
+      TTF_SetTextFont(context->fps_label->ttf_text, context->font2->ttf_font);
       update_label_geometry(context->device, context->transfer_buffer,
                             context->fps_label);
-      SDL_Log("Font size: %f", context->my_var);
       break;
     }
     break;
@@ -446,46 +447,42 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
 
-
-
-
-
-    /* Vertices */
-    SDL_BindGPUVertexBuffers(
-        render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
-                                .offset = 0},
-        1);
-    /* Indices */
-    SDL_BindGPUIndexBuffer(
-        render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
-                                .offset = 0},
-        SDL_GPU_INDEXELEMENTSIZE_32BIT);
-    /* Textures */
-    SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){//.texture = context->test_crate_texture,
-       .texture = context->fps_label->sequence->atlas_texture,
-                                        .sampler = context->sampler},
-        1);
-    /* Vertex uniforms */
-    mat4 ortho0;
-    glmc_ortho(0.0f, (float)swapchain_texture_width,
-               (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
-    /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
-
-
+    // /* Vertices */
+    // SDL_BindGPUVertexBuffers(
+    //     render_pass, 0,
+    //     &(SDL_GPUBufferBinding){.buffer =
+    //     context->test_2d_mesh->vertex_buffer,
+    //                             .offset = 0},
+    //     1);
+    // /* Indices */
+    // SDL_BindGPUIndexBuffer(
+    //     render_pass,
+    //     &(SDL_GPUBufferBinding){.buffer =
+    //     context->test_2d_mesh->index_buffer,
+    //                             .offset = 0},
+    //     SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    // /* Textures */
+    // SDL_BindGPUFragmentSamplers(
+    //     render_pass, 0,
+    //     &(SDL_GPUTextureSamplerBinding){//.texture =
+    //     context->test_crate_texture,
+    //    .texture = context->fps_label->sequence->atlas_texture,
+    //                                     .sampler = context->sampler},
+    //     1);
+    // /* Vertex uniforms */
+    // mat4 ortho0;
+    // glmc_ortho(0.0f, (float)swapchain_texture_width,
+    //            (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
+    // SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
+    // /* Draw call */
+    // SDL_DrawGPUIndexedPrimitives(
+    //     render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
     for (unsigned n = 0; n < context->fps_label->number_of_sequences; n++) {
       /* Vertices */
       SDL_BindGPUVertexBuffers(
           render_pass, 0,
           &(SDL_GPUBufferBinding){
-              // .buffer = context->test_2d_mesh->vertex_buffer,
               .buffer = context->fps_label->meshes[n]->vertex_buffer,
               .offset = 0},
           1);
@@ -493,7 +490,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
       SDL_BindGPUIndexBuffer(
           render_pass,
           &(SDL_GPUBufferBinding){
-              // .buffer = context->test_2d_mesh->index_buffer,
               .buffer = context->fps_label->meshes[n]->index_buffer,
               .offset = 0},
           SDL_GPU_INDEXELEMENTSIZE_32BIT);
@@ -501,10 +497,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
       if (context->fps_label->textures[n] != nullptr)
         SDL_BindGPUFragmentSamplers(
             render_pass, 0,
-            &(SDL_GPUTextureSamplerBinding){
-                // .texture = context->test_crate_texture,
-                .texture = context->fps_label->textures[n],
-                .sampler = context->sampler},
+            &(SDL_GPUTextureSamplerBinding){.texture =
+                                                context->fps_label->textures[n],
+                                            .sampler = context->sampler},
             1);
       /* Vertex uniforms */
       mat4 ortho;
@@ -512,12 +507,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                  (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho);
       // glmc_translate_x(ortho, (float)context->window_width / 2.0f);
       // glmc_translate_y(ortho, (float)context->window_height / 2.0f);
-      glmc_translate_x(ortho, 10.0f);
-      glmc_translate_y(ortho, 10.0f);
+      glmc_translate_x(ortho, 32.0f);
+      glmc_translate_y(ortho, 64.0f);
       SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
       /* Draw call */
       SDL_DrawGPUIndexedPrimitives(
-          // render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
           render_pass, context->fps_label->meshes[n]->number_of_indices, 1, 0,
           0, 0);
     }
@@ -548,7 +542,8 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   free_mesh(context->device, context->test_crate_mesh2);
   free_mesh_2d(context->device, context->test_2d_mesh);
   free_label(context->device, context->fps_label);
-  free_font(context->font);
+  free_font(context->font1);
+  free_font(context->font2);
 
   TTF_DestroyGPUTextEngine(context->text_engine);
   TTF_Quit();
