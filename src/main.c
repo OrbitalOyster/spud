@@ -221,10 +221,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 500.0f, 0.0f, 0.0f, 255, 255, 255, 255}, // Top-left
-      {300.0f, 500.0f, 1.0f, 0.0f, 255, 255, 255, 255}, // Top-right
-      {300.0f, 700.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
-      {100.0f, 700.0f, 0.0f, 1.0f, 255, 255, 255, 255}, // Bottom-left
+      {100.0f, 300.0f, 0.0f, 0.0f, 255, 255, 255, 255}, // Top-left
+      {300.0f, 300.0f, 1.0f, 0.0f, 255, 255, 255, 255}, // Top-right
+      {300.0f, 500.0f, 1.0f, 1.0f, 255, 255, 255, 255}, // Bottom-right
+      {100.0f, 500.0f, 0.0f, 1.0f, 255, 255, 255, 255}, // Bottom-left
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
