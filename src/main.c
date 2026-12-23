@@ -207,14 +207,14 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
 
   /* Meshes */
   context->test_crate_mesh1 = create_test_crate_mesh(context->device);
-  if (upload_mesh(context->device, context->test_crate_mesh1,
-                  context->transfer_buffer) == false) {
+  if (upload_generic_mesh(context->device, context->test_crate_mesh1,
+                          context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   context->test_crate_mesh2 = create_test_crate_mesh(context->device);
-  if (upload_mesh(context->device, context->test_crate_mesh2,
-                  context->transfer_buffer) == false) {
+  if (upload_generic_mesh(context->device, context->test_crate_mesh2,
+                          context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -228,10 +228,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
-  context->test_2d_mesh =
-      create_mesh_2d(context->device, 4, vertices_2d, 6, indices_2d);
-  if (upload_mesh_2d(context->device, context->test_2d_mesh,
-                     context->transfer_buffer) == false) {
+  context->test_2d_mesh = create_generic_mesh(
+      context->device, 4, vertices_2d, sizeof(struct Vertex2D), 6, indices_2d);
+  if (upload_generic_mesh(context->device, context->test_2d_mesh,
+                          context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -513,9 +513,9 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   }
   struct Context *context = (struct Context *)appstate;
 
-  free_mesh(context->device, context->test_crate_mesh1);
-  free_mesh(context->device, context->test_crate_mesh2);
-  free_mesh_2d(context->device, context->test_2d_mesh);
+  free_generic_mesh(context->device, context->test_crate_mesh1);
+  free_generic_mesh(context->device, context->test_crate_mesh2);
+  free_generic_mesh(context->device, context->test_2d_mesh);
   free_label(context->device, context->fps_label);
   free_font(context->font1);
   free_font(context->font2);

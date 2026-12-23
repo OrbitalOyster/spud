@@ -1,3 +1,4 @@
+#include "geometry/vertex_2d.h"
 #include <cglm/call/affine.h>
 #include <cglm/call/cam.h>
 #include <gui/label.h>
@@ -16,7 +17,7 @@ bool update_label_geometry(SDL_GPUDevice *device,
                            struct Label *label) {
   /* Free existing data */
   for (unsigned n = 0; n < label->number_of_sequences; n++) {
-    free_mesh_2d(device, label->meshes[n]);
+    free_generic_mesh(device, label->meshes[n]);
   }
   free(label->textures);
   free(label->meshes);
@@ -61,10 +62,12 @@ bool update_label_geometry(SDL_GPUDevice *device,
     }
     /* Copy indices */
     memcpy(indices, s->indices, (size_t)s->num_indices * sizeof(int));
-    label->meshes[n] = create_mesh_2d(device, (Uint32)s->num_vertices, vertices,
-                                      (Uint32)s->num_indices, indices);
+    label->meshes[n] = create_generic_mesh(device, (Uint32)s->num_vertices,
+                                           vertices, sizeof(struct Vertex2D),
+                                           (Uint32)s->num_indices, indices);
     /* Upload */
-    if (upload_mesh_2d(device, label->meshes[n], transfer_buffer) == false) {
+    if (upload_generic_mesh(device, label->meshes[n], transfer_buffer) ==
+        false) {
       SDL_Log("Unable to upload mesh: %s", SDL_GetError());
       return false;
     }
@@ -130,7 +133,7 @@ void render_label(struct Label *label, SDL_GPURenderPass *render_pass,
 
 void free_label(struct SDL_GPUDevice *device, struct Label *label) {
   for (unsigned n = 0; n < label->number_of_sequences; n++) {
-    free_mesh_2d(device, label->meshes[n]);
+    free_generic_mesh(device, label->meshes[n]);
   }
   free(label->meshes);
   free(label->textures);

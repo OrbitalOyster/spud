@@ -24,7 +24,6 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/texture.c
 		src/core/transfer_buffer.c
 		src/geometry/mesh.c
-		src/geometry/mesh_2d.c
 		src/gui/font.c
 		src/gui/label.c
 		src/main.c

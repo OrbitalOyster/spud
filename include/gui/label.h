@@ -4,7 +4,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <geometry/mesh_2d.h>
+#include <geometry/mesh.h>
 #include <geometry/vertex_2d.h>
 #include <gui/font.h>
 
@@ -12,7 +12,7 @@ struct Label {
   TTF_Text *ttf_text;
   SDL_Color color;
   unsigned number_of_sequences;
-  struct Mesh2D **meshes;
+  struct GenericMesh **meshes;
   SDL_GPUTexture **textures;
 };
 

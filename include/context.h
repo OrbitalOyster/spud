@@ -1,11 +1,9 @@
 #ifndef CONTEXT_H
 #define CONTEXT_H
 
-#include "SDL3/SDL_gpu.h"
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <geometry/mesh.h>
-#include <geometry/mesh_2d.h>
 
 struct Context {
   Uint64 ticks;
@@ -30,10 +28,10 @@ struct Context {
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;
   /* Static meshes */
-  struct Mesh *test_crate_mesh1;
-  struct Mesh *test_crate_mesh2;
+  struct GenericMesh *test_crate_mesh1;
+  struct GenericMesh *test_crate_mesh2;
 
-  struct Mesh2D *test_2d_mesh;
+  struct GenericMesh *test_2d_mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };
