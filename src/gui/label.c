@@ -1,3 +1,5 @@
+#include <cglm/call/affine.h>
+#include <cglm/call/cam.h>
 #include <gui/label.h>
 #include <stdlib.h>
 
@@ -88,6 +90,42 @@ struct Label *create_label(TTF_TextEngine *text_engine, struct Font *font,
   TTF_SetTextColor(result->ttf_text, color.r, color.g, color.b, color.a);
   /* Done */
   return result;
+}
+
+void render_label(struct Label *label, SDL_GPURenderPass *render_pass,
+                  SDL_GPUSampler *sampler, SDL_GPUCommandBuffer *command_buffer,
+                  float target_width, float target_height, float x, float y) {
+  /* For all text sequences */
+  for (unsigned n = 0; n < label->number_of_sequences; n++) {
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){.buffer = label->meshes[n]->vertex_buffer,
+                                .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){.buffer = label->meshes[n]->index_buffer,
+                                .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    if (label->textures[n] != nullptr)
+      SDL_BindGPUFragmentSamplers(
+          render_pass, 0,
+          &(SDL_GPUTextureSamplerBinding){.texture = label->textures[n],
+                                          .sampler = sampler},
+          1);
+    /* Vertex uniforms */
+    mat4 ortho;
+    glmc_ortho(0.0f, target_width, target_height, 0.0f, 0.0f, 1.0f, ortho);
+    glmc_translate_x(ortho, x);
+    glmc_translate_y(ortho, y);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(
+        render_pass, label->meshes[n]->number_of_indices, 1, 0, 0, 0);
+  }
 }
 
 void free_label(struct SDL_GPUDevice *device, struct Label *label) {

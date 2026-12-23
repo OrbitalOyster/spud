@@ -1,5 +1,5 @@
-#ifndef MESH_H
-#define MESH_H
+#ifndef GEOMERTY_MESH_H
+#define GEOMERTY_MESH_H
 
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>

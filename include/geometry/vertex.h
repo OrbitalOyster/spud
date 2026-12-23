@@ -1,5 +1,5 @@
-#ifndef VERTEX_H
-#define VERTEX_H
+#ifndef GEOMERTY_VERTEX_H
+#define GEOMERTY_VERTEX_H
 
 #include <SDL3/SDL_gpu.h>
 

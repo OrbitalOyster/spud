@@ -486,41 +486,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
-    for (unsigned n = 0; n < context->fps_label->number_of_sequences; n++) {
-      /* Vertices */
-      SDL_BindGPUVertexBuffers(
-          render_pass, 0,
-          &(SDL_GPUBufferBinding){
-              .buffer = context->fps_label->meshes[n]->vertex_buffer,
-              .offset = 0},
-          1);
-      /* Indices */
-      SDL_BindGPUIndexBuffer(
-          render_pass,
-          &(SDL_GPUBufferBinding){
-              .buffer = context->fps_label->meshes[n]->index_buffer,
-              .offset = 0},
-          SDL_GPU_INDEXELEMENTSIZE_32BIT);
-      /* Textures */
-      if (context->fps_label->textures[n] != nullptr)
-        SDL_BindGPUFragmentSamplers(
-            render_pass, 0,
-            &(SDL_GPUTextureSamplerBinding){.texture =
-                                                context->fps_label->textures[n],
-                                            .sampler = context->sampler},
-            1);
-      /* Vertex uniforms */
-      mat4 ortho;
-      glmc_ortho(0.0f, (float)swapchain_texture_width,
-                 (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho);
-      glmc_translate_x(ortho, 32.0f);
-      glmc_translate_y(ortho, 64.0f);
-      SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
-      /* Draw call */
-      SDL_DrawGPUIndexedPrimitives(
-          render_pass, context->fps_label->meshes[n]->number_of_indices, 1, 0,
-          0, 0);
-    }
+    /* Labels */
+    render_label(context->fps_label, render_pass, context->sampler,
+                 command_buffer, (float)swapchain_texture_width,
+                 (float)swapchain_texture_height, 10.f, 32.0f);
 
     /* Done */
     SDL_EndGPURenderPass(render_pass);

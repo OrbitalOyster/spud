@@ -1,5 +1,5 @@
-#ifndef FONT_H
-#define FONT_H
+#ifndef GUI_FONT_H
+#define GUI_FONT_H
 
 #include <SDL3_ttf/SDL_ttf.h>
 
