@@ -49,8 +49,8 @@ Uint32 indices[NUMBER_OF_INDICES] = {
     20, 21, 22, 20, 22, 23  /* Left */
 };
 
-struct GenericMesh *create_test_crate_mesh(SDL_GPUDevice *device) {
-  struct GenericMesh *result = create_generic_mesh(device, NUMBER_OF_VERTICES, vertices, sizeof(struct Vertex),
+struct Mesh *create_test_crate_mesh(SDL_GPUDevice *device) {
+  struct Mesh *result = create_mesh(device, NUMBER_OF_VERTICES, vertices, sizeof(struct Vertex),
                                     NUMBER_OF_INDICES, indices);
   return result;
 }

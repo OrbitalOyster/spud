@@ -3,6 +3,6 @@
 
 #include <geometry/mesh.h>
 
-struct GenericMesh *create_test_crate_mesh(SDL_GPUDevice *device);
+struct Mesh *create_test_crate_mesh(SDL_GPUDevice *device);
 
 #endif

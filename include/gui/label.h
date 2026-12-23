@@ -12,7 +12,7 @@ struct Label {
   TTF_Text *ttf_text;
   SDL_Color color;
   unsigned number_of_sequences;
-  struct GenericMesh **meshes;
+  struct Mesh **meshes;
   SDL_GPUTexture **textures;
 };
 

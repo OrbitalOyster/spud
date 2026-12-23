@@ -28,10 +28,10 @@ struct Context {
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;
   /* Static meshes */
-  struct GenericMesh *test_crate_mesh1;
-  struct GenericMesh *test_crate_mesh2;
+  struct Mesh *test_crate_mesh1;
+  struct Mesh *test_crate_mesh2;
 
-  struct GenericMesh *test_2d_mesh;
+  struct Mesh *test_2d_mesh;
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };
