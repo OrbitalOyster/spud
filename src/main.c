@@ -169,6 +169,14 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   context->pipeline_2d =
       create_pipeline_2d(context, vertex_2d_shader, fragment_2d_shader);
   if (context->pipeline_2d == nullptr) {
+    SDL_Log("Unable to create 2d pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  /* Text pipeline */
+  context->pipeline_text =
+      create_pipeline_2d(context, vertex_text_shader, fragment_text_shader);
+  if (context->pipeline_text == nullptr) {
     SDL_Log("Unable to create text pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -486,6 +494,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
+    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_text);
     /* Labels */
     render_label(context->fps_label, render_pass, context->sampler,
                  command_buffer, (float)swapchain_texture_width,
@@ -527,6 +536,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   SDL_ReleaseGPUTexture(context->device, context->depth_texture);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_2d);
+  SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_text);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
   SDL_ReleaseWindowFromGPUDevice(context->device, context->window);

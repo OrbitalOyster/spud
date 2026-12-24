@@ -8,8 +8,5 @@ struct Input {
 };
 
 float4 main(Input input) : SV_Target {
-    if (input.uv[0] == -1.0f && input.uv[1] == -1.0f)
-        return input.color;
-    else
-    	return Texture.Sample(Sampler, input.uv) * input.color;
+	return Texture.Sample(Sampler, input.uv) * input.color;
 }

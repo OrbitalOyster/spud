@@ -17,7 +17,6 @@ struct Output {
 Output main(Input input) {
 	Output output;
 	output.pos = mul(ortho, float4(input.pos, 0.0f, 1.0f));
-	// output.uv = float2(input.uv[0], 1.0 - input.uv[1]);
 	output.uv = input.uv;
 	output.color = input.color;
 	return output;

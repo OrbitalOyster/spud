@@ -7,8 +7,8 @@
 /* 2D vertex for sprites and fonts */
 struct Vertex2D {
   float x, y;
-  float u, v;
-  Uint8 r, g, b, a;
+  float u, v;       /* Texture coordinates */
+  Uint8 r, g, b, a; /* Tint */
 };
 
 constexpr int NUMBER_OF_VERTEX_2D_BUFFERS = 1;
