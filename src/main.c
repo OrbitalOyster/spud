@@ -1,3 +1,7 @@
+#include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_pixels.h"
+#include "SDL3/SDL_stdinc.h"
+#include "cglm/types.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -143,7 +147,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   SDL_GPUShader *vertex_2d_shader =
       load_shader(context->device, "assets/shaders/bin/2d.vert", 0, 1);
   SDL_GPUShader *fragment_2d_shader =
-      load_shader(context->device, "assets/shaders/bin/2d.frag", 1, 0);
+      load_shader(context->device, "assets/shaders/bin/2d.frag", 1, 1);
   if (vertex_2d_shader == nullptr || fragment_2d_shader == nullptr) {
     SDL_Log("Unable to load shaders");
     return SDL_APP_FAILURE;
@@ -216,13 +220,13 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   /* Meshes */
   context->test_crate_mesh1 = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh1,
-                          context->transfer_buffer) == false) {
+                  context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
   context->test_crate_mesh2 = create_test_crate_mesh(context->device);
   if (upload_mesh(context->device, context->test_crate_mesh2,
-                          context->transfer_buffer) == false) {
+                  context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -236,10 +240,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
-  context->test_2d_mesh = create_mesh(
-      context->device, 4, vertices_2d, sizeof(struct Vertex2D), 6, indices_2d);
+  context->test_2d_mesh = create_mesh(context->device, 4, vertices_2d,
+                                      sizeof(struct Vertex2D), 6, indices_2d);
   if (upload_mesh(context->device, context->test_2d_mesh,
-                          context->transfer_buffer) == false) {
+                  context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
@@ -335,15 +339,27 @@ void tick(struct Context *context, Uint64 delta) {
 /* TODO: Not here */
 struct FragmentUniforms {
   vec3 tint;
-  float _pad0;
+  // float _pad0;
   vec3 camera_position;
-  float _pad1;
+  // float _pad1;
 };
 
 struct VertexUniform {
   mat4 model;
   mat4 vp;
 };
+
+struct GUIFragUniform {
+  // vec2 quad_size;
+  float border_width;
+  Uint32 border_color;
+  float corner_radius;
+};
+
+Uint32 color_to_uint32(SDL_Color color) {
+  return ((Uint32)color.a << 24) | ((Uint32)color.b << 16) |
+         ((Uint32)color.g << 8) | ((Uint32)color.r);
+}
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
   struct Context *context = (struct Context *)appstate;
@@ -464,6 +480,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_crate_mesh1->number_of_indices, 1, 0, 0, 0);
 
+    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_text);
+    /* Labels */
+    render_label(context->fps_label, render_pass, context->sampler,
+                 command_buffer, (float)swapchain_texture_width,
+                 (float)swapchain_texture_height, 10.f, 32.0f);
+
     /* 2D */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
 
@@ -490,16 +512,20 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     glmc_ortho(0.0f, (float)swapchain_texture_width,
                (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho0);
     SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
+    /* Fragment uniforms */
+    struct GUIFragUniform gui_frag_uniform = {
+        // .quad_size = {500.0f, 200.0f},
+        .border_color = color_to_uint32((SDL_Color){100, 100, 200, 255}),
+        .border_width = 2.0f,
+        .corner_radius = 6.0f,
+    };
+    SDL_PushGPUFragmentUniformData(command_buffer, 0, &gui_frag_uniform,
+                                   sizeof(struct GUIFragUniform));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_text);
-    /* Labels */
-    render_label(context->fps_label, render_pass, context->sampler,
-                 command_buffer, (float)swapchain_texture_width,
-                 (float)swapchain_texture_height, 10.f, 32.0f);
-
     /* Done */
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);
