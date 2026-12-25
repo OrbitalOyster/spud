@@ -9,7 +9,8 @@ struct Font *create_font(const char *filename, float size,
     SDL_Log("Unable to load font: %s", SDL_GetError());
     return nullptr;
   }
-  TTF_SetFontHinting(result->ttf_font, TTF_HINTING_NORMAL);
+  TTF_SetFontSDF(result->ttf_font, true);
+  // TTF_SetFontHinting(result->ttf_font, TTF_HINTING_NORMAL);
   TTF_SetFontStyle(result->ttf_font, style);
   return result;
 }

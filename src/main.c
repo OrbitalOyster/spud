@@ -120,14 +120,14 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
   /* Fonts */
-  context->font1 = create_font("assets/fonts/MartianMono-Regular.ttf", 16.0f,
-                               TTF_STYLE_NORMAL);
+  context->font1 =
+      create_font("assets/fonts/Lilex-Regular.ttf", 16.0f, TTF_STYLE_NORMAL);
   if (context->font1 == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
-  context->font2 = create_font("assets/fonts/Lunasima-Regular.ttf", 32.0f,
+  context->font2 = create_font("assets/fonts/Lunasima-Regular.ttf", 96.0f,
                                TTF_STYLE_UNDERLINE);
   if (context->font2 == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
