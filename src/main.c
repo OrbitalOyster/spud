@@ -233,10 +233,10 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   glmc_translate_x(context->test_crate_mesh2->model, 1.0f);
 
   struct Vertex2D vertices_2d[4] = {
-      {100.0f, 300.0f, 0.0f, 0.0f, 100, 0, 255, 255}, // Top-left
-      {600.0f, 300.0f, 1.0f, 0.0f, 255, 0, 255, 255}, // Top-right
-      {600.0f, 500.0f, 1.0f, 1.0f, 255, 0, 255, 255}, // Bottom-right
-      {100.0f, 500.0f, 0.0f, 1.0f, 255, 0, 255, 255}, // Bottom-left
+      {100.0f, 300.0f, 0.0f, 0.0f, 100, 0, 255, 255}, /* Top-left */
+      {600.0f, 300.0f, 1.0f, 0.0f, 255, 0, 255, 255}, /* Top-right */
+      {600.0f, 500.0f, 1.0f, 1.0f, 255, 0, 255, 255}, /* Bottom-right */
+      {100.0f, 500.0f, 0.0f, 1.0f, 255, 0, 255, 255}, /* Bottom-left */
   };
 
   Uint32 indices_2d[6] = {0, 1, 2, 0, 2, 3};
@@ -350,7 +350,6 @@ struct VertexUniform {
 };
 
 struct GUIFragUniform {
-  // vec2 quad_size;
   float border_width;
   Uint32 border_color;
   float corner_radius;
@@ -514,7 +513,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho0, sizeof(ortho0));
     /* Fragment uniforms */
     struct GUIFragUniform gui_frag_uniform = {
-        // .quad_size = {500.0f, 200.0f},
         .border_color = color_to_uint32((SDL_Color){100, 100, 200, 255}),
         .border_width = 2.0f,
         .corner_radius = 6.0f,

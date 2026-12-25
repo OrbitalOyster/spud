@@ -2,7 +2,6 @@ Texture2D<float4> Texture : register(t0, space2);
 SamplerState Sampler : register(s0, space2);
 
 cbuffer FragmentUniforms : register(b0, space3) {
-	// float2 quad_size;
 	float border_width;
 	uint border_color;
 	float corner_radius;
@@ -30,21 +29,21 @@ float2 get_quad_size_in_px(float2 uv) {
 }
 
 /* SDF for a rounded rectangle */
-float sdRoundedBox(float2 pos, float2 half_size, float radius) {
-    /* Clamp radius to halfSize */
-    radius = min(radius, min(half_size.x, half_size.y));
-    /* Math */
-    float2 q = abs(pos) - half_size + radius;
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;
+float sd_rounded_quad(float2 pos, float2 half_size, float radius) {
+	/* Clamp radius to halfSize */
+	radius = min(radius, min(half_size.x, half_size.y));
+	/* Math */
+	float2 q = abs(pos) - half_size + radius;
+	return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;
 }
 
-float4 addRoundedBorder(float4 pixel_color, float2 pixel_uv) {
+float4 add_rounded_border(float4 pixel_color, float2 pixel_uv) {
 	/* Convert UVs [0..1] to centered pixel coordinates [-Size/2 .. +Size/2] */
 	float2 quad_size = get_quad_size_in_px(pixel_uv);
 	float2 half_size = quad_size * 0.5;
 	float2 pixel_pos = (pixel_uv - 0.5) * quad_size;
 	/* Distance from the edge */
-	float dist = sdRoundedBox(pixel_pos, half_size, corner_radius);
+	float dist = sd_rounded_quad(pixel_pos, half_size, corner_radius);
 	/* Alpha channel outside */
 	float outer_alpha = 1.0 - smoothstep(-.5, .5, dist);
 	/* Mask inside */
@@ -57,5 +56,5 @@ float4 addRoundedBorder(float4 pixel_color, float2 pixel_uv) {
 
 float4 main(Input input) : SV_Target {
 	float4 sampled = Texture.Sample(Sampler, input.uv) * input.color;
-	return addRoundedBorder(sampled, input.uv);
+	return add_rounded_border(sampled, input.uv);
 }
