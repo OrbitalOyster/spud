@@ -1,4 +1,3 @@
-#include "geometry/vertex_2d.h"
 #include <cglm/call/affine.h>
 #include <cglm/call/cam.h>
 #include <gui/label.h>
@@ -62,12 +61,11 @@ bool update_label_geometry(SDL_GPUDevice *device,
     }
     /* Copy indices */
     memcpy(indices, s->indices, (size_t)s->num_indices * sizeof(int));
-    label->meshes[n] = create_mesh(device, (Uint32)s->num_vertices,
-                                           vertices, sizeof(struct Vertex2D),
-                                           (Uint32)s->num_indices, indices);
+    label->meshes[n] =
+        create_mesh(device, (Uint32)s->num_vertices, vertices,
+                    sizeof(struct Vertex2D), (Uint32)s->num_indices, indices);
     /* Upload */
-    if (upload_mesh(device, label->meshes[n], transfer_buffer) ==
-        false) {
+    if (upload_mesh(device, label->meshes[n], transfer_buffer) == false) {
       SDL_Log("Unable to upload mesh: %s", SDL_GetError());
       return false;
     }
