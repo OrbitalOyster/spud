@@ -1,7 +1,3 @@
-#include "SDL3/SDL_gpu.h"
-#include "SDL3/SDL_pixels.h"
-#include "SDL3/SDL_stdinc.h"
-#include "cglm/types.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -121,7 +117,7 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   }
   /* Fonts */
   context->font1 =
-      create_font("assets/fonts/Lilex-Regular.ttf", 16.0f, TTF_STYLE_NORMAL);
+      create_font("assets/fonts/Lilex-Regular.ttf", 18.0f, TTF_STYLE_NORMAL);
   if (context->font1 == nullptr) {
     SDL_Log("Unable to create font: %s", SDL_GetError());
     return SDL_APP_FAILURE;
