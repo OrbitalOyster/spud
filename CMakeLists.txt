@@ -20,10 +20,11 @@ target_sources(${PROJECT_NAME} PRIVATE
 		src/core/render_pass.c
 		src/core/sampler.c
 		src/core/shader.c
-		src/core/test_crate.c
+		src/core/sprite.c
 		src/core/texture.c
 		src/core/transfer_buffer.c
 		src/geometry/mesh.c
+		src/geometry/test_crate.c
 		src/gui/container.c
 		src/gui/font.c
 		src/gui/label.c

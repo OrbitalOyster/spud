@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
+#include <core/sprite.h>
 #include <geometry/mesh.h>
 
 struct Context {
@@ -18,6 +19,7 @@ struct Context {
 
   SDL_GPUGraphicsPipeline *pipeline;
   SDL_GPUGraphicsPipeline *pipeline_2d;
+  SDL_GPUGraphicsPipeline *pipeline_sprites;
   SDL_GPUGraphicsPipeline *pipeline_text;
 
   TTF_TextEngine *text_engine;
@@ -27,11 +29,15 @@ struct Context {
   SDL_GPUSampler *sampler;
   struct Camera *camera;
   SDL_GPUTexture *test_crate_texture;
+  SDL_GPUTexture *goose_texture;
   /* Static meshes */
   struct Mesh *test_crate_mesh1;
   struct Mesh *test_crate_mesh2;
 
+  /* Sprites */
   struct Mesh *test_2d_mesh;
+  struct Sprite *goose;
+
   bool a_pressed, d_pressed, q_pressed, e_pressed;
   float my_var;
 };

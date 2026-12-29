@@ -5,9 +5,7 @@
 
 static unsigned get_number_of_sequences(TTF_GPUAtlasDrawSequence *sequence) {
   unsigned result = 0;
-  for (TTF_GPUAtlasDrawSequence *s = sequence; s != nullptr; s = s->next) {
-    result++;
-  }
+  for (TTF_GPUAtlasDrawSequence *s = sequence; s != nullptr; s = s->next, result++);
   return result;
 }
 
@@ -15,9 +13,8 @@ bool update_label_geometry(SDL_GPUDevice *device,
                            SDL_GPUTransferBuffer *transfer_buffer,
                            struct Label *label) {
   /* Free existing data */
-  for (unsigned n = 0; n < label->number_of_sequences; n++) {
+  for (unsigned n = 0; n < label->number_of_sequences; n++)
     free_mesh(device, label->meshes[n]);
-  }
   free(label->textures);
   free(label->meshes);
 

@@ -1,3 +1,4 @@
+#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -12,9 +13,9 @@
 #include <core/render_pass.h>
 #include <core/sampler.h>
 #include <core/shader.h>
-#include <core/test_crate.h>
 #include <core/texture.h>
 #include <core/transfer_buffer.h>
+#include <geometry/test_crate.h>
 #include <gui/font.h>
 #include <gui/label.h>
 #include <stdlib.h>
@@ -149,6 +150,15 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     return SDL_APP_FAILURE;
   }
 
+  SDL_GPUShader *vertex_sprite_shader =
+      load_shader(context->device, "assets/shaders/bin/sprite.vert", 0, 1);
+  SDL_GPUShader *fragment_sprite_shader =
+      load_shader(context->device, "assets/shaders/bin/sprite.frag", 1, 0);
+  if (vertex_sprite_shader == nullptr || fragment_sprite_shader == nullptr) {
+    SDL_Log("Unable to load shaders");
+    return SDL_APP_FAILURE;
+  }
+
   SDL_GPUShader *vertex_text_shader =
       load_shader(context->device, "assets/shaders/bin/text.vert", 0, 1);
   SDL_GPUShader *fragment_text_shader =
@@ -170,6 +180,13 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
       create_pipeline_2d(context, vertex_2d_shader, fragment_2d_shader);
   if (context->pipeline_2d == nullptr) {
     SDL_Log("Unable to create 2d pipeline: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  context->pipeline_sprites =
+      create_pipeline_2d(context, vertex_sprite_shader, fragment_sprite_shader);
+  if (context->pipeline_sprites == nullptr) {
+    SDL_Log("Unable to create sprite pipeline: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
@@ -197,7 +214,8 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to create sampler: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  /* Texture */
+
+  /* Textures */
   int w, h;
   context->test_crate_texture =
       create_texture(context->device, "assets/textures/crate.png", &w, &h);
@@ -205,7 +223,14 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
     SDL_Log("Unable to create texture: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
-  SDL_Log("Crate texture: %d x %d", w, h);
+  SDL_Log("Crate texture: %dx%d", w, h);
+  context->goose_texture =
+      create_texture(context->device, "assets/textures/goose.png", &w, &h);
+  if (context->goose_texture == nullptr) {
+    SDL_Log("Unable to create texture: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+  SDL_Log("Goose texture: %dx%d", w, h);
 
   /* Transfer buffer */
   constexpr int MAX_TRANSFER_BUFFER_SIZE =
@@ -241,6 +266,13 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
   if (upload_mesh(context->device, context->test_2d_mesh,
                   context->transfer_buffer) == false) {
     SDL_Log("Unable to upload mesh: %s", SDL_GetError());
+    return SDL_APP_FAILURE;
+  }
+
+  context->goose = create_sprite(context->device, context->transfer_buffer,
+                                 context->goose_texture);
+  if (context->goose == nullptr) {
+    SDL_Log("Unable to create sprite: %s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
 
@@ -519,7 +551,45 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
-    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_text);
+    /* Sprites */
+    // render_sprite(context->goose, render_pass, context->sampler, command_buffer,
+    //               (float)swapchain_texture_width,
+    //               (float)swapchain_texture_height, 200, 200);
+
+    /* Sprites */
+    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_sprites);
+
+    /* Vertices */
+    SDL_BindGPUVertexBuffers(
+        render_pass, 0,
+        &(SDL_GPUBufferBinding){.buffer = context->goose->vertex_buffer,
+                                .offset = 0},
+        1);
+    /* Indices */
+    SDL_BindGPUIndexBuffer(
+        render_pass,
+        &(SDL_GPUBufferBinding){.buffer = context->goose->index_buffer,
+                                .offset = 0},
+        SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    /* Textures */
+    SDL_BindGPUFragmentSamplers(
+        render_pass, 0,
+        &(SDL_GPUTextureSamplerBinding){.texture = context->goose_texture,
+                                        .sampler = context->sampler},
+        1);
+    /* Vertex uniforms */
+    mat4 ortho1;
+    glmc_ortho(0.0f, (float)swapchain_texture_width,
+               (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho1);
+    glmc_translate_x(ortho1, 100.0f);
+    glmc_translate_y(ortho1, -60.0f);
+    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho1, sizeof(ortho1));
+
+    /* Draw call */
+    SDL_DrawGPUIndexedPrimitives(render_pass, 6, 1, 0, 0, 0);
+
+
+
     /* Done */
     SDL_EndGPURenderPass(render_pass);
     SDL_SubmitGPUCommandBuffer(command_buffer);

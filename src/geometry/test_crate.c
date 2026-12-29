@@ -1,13 +1,12 @@
-#include "geometry/mesh.h"
 #include <cglm/call/mat4.h>
 #include <cglm/types.h>
-#include <core/test_crate.h>
+#include <geometry/test_crate.h>
 #include <geometry/vertex.h>
 
 constexpr Uint32 NUMBER_OF_VERTICES = 24;
 constexpr Uint32 NUMBER_OF_INDICES = 36;
 
-struct Vertex vertices[NUMBER_OF_VERTICES] = {
+constexpr struct Vertex vertices[NUMBER_OF_VERTICES] = {
     /* Front (+Z) */
     {-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f},
     {0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
@@ -40,7 +39,7 @@ struct Vertex vertices[NUMBER_OF_VERTICES] = {
     {-0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f},
 };
 
-Uint32 indices[NUMBER_OF_INDICES] = {
+constexpr Uint32 indices[NUMBER_OF_INDICES] = {
     0,  1,  2,  0,  2,  3,  /* Front*/
     4,  5,  6,  4,  6,  7,  /* Back */
     8,  9,  10, 8,  10, 11, /* Top */
@@ -50,7 +49,8 @@ Uint32 indices[NUMBER_OF_INDICES] = {
 };
 
 struct Mesh *create_test_crate_mesh(SDL_GPUDevice *device) {
-  struct Mesh *result = create_mesh(device, NUMBER_OF_VERTICES, vertices, sizeof(struct Vertex),
-                                    NUMBER_OF_INDICES, indices);
+  struct Mesh *result =
+      create_mesh(device, NUMBER_OF_VERTICES, vertices, sizeof(struct Vertex),
+                  NUMBER_OF_INDICES, indices);
   return result;
 }
