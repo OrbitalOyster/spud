@@ -1,3 +1,5 @@
+#include "SDL3/SDL_filesystem.h"
+#include "SDL3/SDL_log.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -36,9 +38,22 @@ void compute_normal(vec3 v0, vec3 v1, vec3 v2, vec3 dest_normal) {
   glmc_vec3_crossn(edge1, edge2, dest_normal);
 }
 
+SDL_EnumerationResult SDLCALL callback(void *userdata, const char *dirname,
+                                       const char *fname) {
+  SDL_Log("dirname %s, fname: %s", dirname, fname);
+  return SDL_ENUM_CONTINUE;
+}
+
+void get_shaders(const char *path) {
+  SDL_EnumerateDirectory(path, callback, nullptr);
+}
+
 SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
                           [[maybe_unused]] char *argv[]) {
   SDL_Log("Initializing...");
+
+  get_shaders("assets/shaders/bin");
+
   struct Context *context = calloc(1, sizeof(struct Context));
   context->my_var = 64.0f;
   *appstate = context;
@@ -553,15 +568,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
-
-
     /* Sprites */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_sprites);
 
     /* Sprites */
     render_sprite(context->goose, render_pass, context->sampler, command_buffer,
                   (float)swapchain_texture_width,
-                   (float)swapchain_texture_height, 400, 100);
+                  (float)swapchain_texture_height, 400, 100);
 
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, 6, 1, 0, 0, 0);
