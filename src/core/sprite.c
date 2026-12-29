@@ -1,26 +1,18 @@
 #include "SDL3/SDL_gpu.h"
-#include "cglm/call/affine.h"
-#include "cglm/call/cam.h"
-#include "cglm/types.h"
 #include <SDL3/SDL_log.h>
+#include <cglm/call/affine.h>
+#include <cglm/call/cam.h>
 #include <core/sprite.h>
 #include <stdlib.h>
 
 constexpr int NUMBER_OF_VERTICES = 4;
 constexpr int NUMBER_OF_INDICES = 6;
 
-// struct Vertex2D vertices[NUMBER_OF_VERTICES] = {
-//     {-0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f},
-//     {0.5f, -0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f},
-//     {0.5f, 0.5f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f},
-//     {-0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f},
-// };
-
 struct Vertex2D vertices[NUMBER_OF_VERTICES] = {
-    {-500.0f, -500.0f, 0.0f, 1.0f, 255, 255, 255, 255},
-    {500.0f, -500.0f, 1.0f, 1.0f, 255, 255, 255, 255},
-    {500.0f, 500.0f, 1.0f, 0.0f, 255, 255, 255, 255},
-    {-500.0f, 500.0f, 0.0f, 0.0f, 255, 255, 255, 255},
+    {-.5f, -.5f, 0.0f, 0.0f, 0, 0, 255, 100},
+    {.5f, -.5f, 1.0f, 0.0f, 255, 255, 255, 100},
+    {.5f, .5f, 1.0f, 1.0f, 255, 255, 255, 100},
+    {-.5f, .5f, 0.0f, 1.0f, 255, 255, 255, 100},
 };
 
 Uint32 indices[NUMBER_OF_INDICES] = {
@@ -127,8 +119,14 @@ void render_sprite(struct Sprite *sprite, SDL_GPURenderPass *render_pass,
   glmc_ortho(0.0f, target_width, target_height, 0.0f, 0.0f, 1.0f, ortho);
   glmc_translate_x(ortho, x);
   glmc_translate_y(ortho, y);
+  glmc_scale(ortho, (vec3){64.0f * 2, 64.0f, 1.0f});
   SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho, sizeof(ortho));
 
   /* Draw call */
   SDL_DrawGPUIndexedPrimitives(render_pass, NUMBER_OF_INDICES, 1, 0, 0, 0);
+}
+
+void free_sprite(SDL_GPUDevice *device, struct Sprite *sprite) {
+	SDL_ReleaseGPUBuffer(device, sprite->vertex_buffer);
+	SDL_ReleaseGPUBuffer(device, sprite->index_buffer);
 }

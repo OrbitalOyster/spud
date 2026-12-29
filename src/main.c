@@ -1,4 +1,3 @@
-#include "cglm/call/affine.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL_main.h>
@@ -207,6 +206,9 @@ SDL_AppResult SDL_AppInit(void **appstate, [[maybe_unused]] int argc,
 
   SDL_ReleaseGPUShader(context->device, vertex_2d_shader);
   SDL_ReleaseGPUShader(context->device, fragment_2d_shader);
+
+  SDL_ReleaseGPUShader(context->device, vertex_sprite_shader);
+  SDL_ReleaseGPUShader(context->device, fragment_sprite_shader);
 
   /* Sampler */
   context->sampler = create_sampler(context->device);
@@ -551,44 +553,18 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_DrawGPUIndexedPrimitives(
         render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
-    /* Sprites */
-    // render_sprite(context->goose, render_pass, context->sampler, command_buffer,
-    //               (float)swapchain_texture_width,
-    //               (float)swapchain_texture_height, 200, 200);
+
 
     /* Sprites */
     SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_sprites);
 
-    /* Vertices */
-    SDL_BindGPUVertexBuffers(
-        render_pass, 0,
-        &(SDL_GPUBufferBinding){.buffer = context->goose->vertex_buffer,
-                                .offset = 0},
-        1);
-    /* Indices */
-    SDL_BindGPUIndexBuffer(
-        render_pass,
-        &(SDL_GPUBufferBinding){.buffer = context->goose->index_buffer,
-                                .offset = 0},
-        SDL_GPU_INDEXELEMENTSIZE_32BIT);
-    /* Textures */
-    SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->goose_texture,
-                                        .sampler = context->sampler},
-        1);
-    /* Vertex uniforms */
-    mat4 ortho1;
-    glmc_ortho(0.0f, (float)swapchain_texture_width,
-               (float)swapchain_texture_height, 0.0f, 0.0f, 1.0f, ortho1);
-    glmc_translate_x(ortho1, 100.0f);
-    glmc_translate_y(ortho1, -60.0f);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &ortho1, sizeof(ortho1));
+    /* Sprites */
+    render_sprite(context->goose, render_pass, context->sampler, command_buffer,
+                  (float)swapchain_texture_width,
+                   (float)swapchain_texture_height, 400, 100);
 
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(render_pass, 6, 1, 0, 0, 0);
-
-
 
     /* Done */
     SDL_EndGPURenderPass(render_pass);
@@ -616,6 +592,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   free_mesh(context->device, context->test_crate_mesh2);
   free_mesh(context->device, context->test_2d_mesh);
   free_label(context->device, context->fps_label);
+  free_sprite(context->device, context->goose);
   free_font(context->font1);
   free_font(context->font2);
 
@@ -625,7 +602,10 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
   SDL_ReleaseGPUSampler(context->device, context->sampler);
   SDL_ReleaseGPUTexture(context->device, context->depth_texture);
   SDL_ReleaseGPUTexture(context->device, context->test_crate_texture);
+  SDL_ReleaseGPUTexture(context->device, context->goose_texture);
+
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_2d);
+  SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_sprites);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline_text);
   SDL_ReleaseGPUGraphicsPipeline(context->device, context->pipeline);
 
