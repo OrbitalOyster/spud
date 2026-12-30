@@ -1,6 +1,7 @@
 #include <core/blending.h>
 #include <core/pipeline.h>
 
+
 SDL_GPUGraphicsPipeline *create_pipeline(struct Context *context,
                                          SDL_GPUShader *vertex_shader,
                                          SDL_GPUShader *fragment_shader) {

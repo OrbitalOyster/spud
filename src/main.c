@@ -1,7 +1,6 @@
-#include "SDL3/SDL_filesystem.h"
-#include "SDL3/SDL_log.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
+#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <cglm/call.h>
@@ -20,7 +19,6 @@
 #include <gui/font.h>
 #include <gui/label.h>
 #include <stdlib.h>
-
 constexpr char lorem_ipsum[] =
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod "
     "tempor incididunt ut labore et dolore magna aliqua. \nUt enim ad minim "
@@ -442,27 +440,27 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
   if (swapchain_texture != nullptr) {
 
-    SDL_GPURenderPass *render_pass =
-        create_render_pass(context, swapchain_texture, command_buffer);
+    SDL_GPURenderPass *render_pass_3d =
+        create_render_pass(context, swapchain_texture, command_buffer, true);
 
     /* 3D */
-    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline);
+    SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline);
 
     /* Vertices */
     SDL_BindGPUVertexBuffers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUBufferBinding){
             .buffer = context->test_crate_mesh2->vertex_buffer, .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
-        render_pass,
+        render_pass_3d,
         &(SDL_GPUBufferBinding){
             .buffer = context->test_crate_mesh2->index_buffer, .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
                                         .sampler = context->sampler},
         1);
@@ -484,23 +482,23 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         sizeof(struct FragmentUniforms));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_crate_mesh2->number_of_indices, 1, 0, 0, 0);
+        render_pass_3d, context->test_crate_mesh2->number_of_indices, 1, 0, 0, 0);
 
     /* Vertices */
     SDL_BindGPUVertexBuffers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUBufferBinding){
             .buffer = context->test_crate_mesh1->vertex_buffer, .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
-        render_pass,
+        render_pass_3d,
         &(SDL_GPUBufferBinding){
             .buffer = context->test_crate_mesh1->index_buffer, .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
                                         .sampler = context->sampler},
         1);
@@ -522,32 +520,33 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         sizeof(struct FragmentUniforms));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_crate_mesh1->number_of_indices, 1, 0, 0, 0);
+        render_pass_3d, context->test_crate_mesh1->number_of_indices, 1, 0, 0, 0);
 
-    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_text);
+    SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline_text);
+
     /* Labels */
-    render_label(context->fps_label, render_pass, context->sampler,
+    render_label(context->fps_label, render_pass_3d, context->sampler,
                  command_buffer, (float)swapchain_texture_width,
                  (float)swapchain_texture_height, 10.f, 32.0f);
 
     /* 2D */
-    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_2d);
+    SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline_2d);
 
     /* Vertices */
     SDL_BindGPUVertexBuffers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->vertex_buffer,
                                 .offset = 0},
         1);
     /* Indices */
     SDL_BindGPUIndexBuffer(
-        render_pass,
+        render_pass_3d,
         &(SDL_GPUBufferBinding){.buffer = context->test_2d_mesh->index_buffer,
                                 .offset = 0},
         SDL_GPU_INDEXELEMENTSIZE_32BIT);
     /* Textures */
     SDL_BindGPUFragmentSamplers(
-        render_pass, 0,
+        render_pass_3d, 0,
         &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
                                         .sampler = context->sampler},
         1);
@@ -566,21 +565,21 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
                                    sizeof(struct GUIFragUniform));
     /* Draw call */
     SDL_DrawGPUIndexedPrimitives(
-        render_pass, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
+        render_pass_3d, context->test_2d_mesh->number_of_indices, 1, 0, 0, 0);
 
     /* Sprites */
-    SDL_BindGPUGraphicsPipeline(render_pass, context->pipeline_sprites);
+    SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline_sprites);
 
     /* Sprites */
-    render_sprite(context->goose, render_pass, context->sampler, command_buffer,
+    render_sprite(context->goose, render_pass_3d, context->sampler, command_buffer,
                   (float)swapchain_texture_width,
                   (float)swapchain_texture_height, 400, 100);
 
     /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(render_pass, 6, 1, 0, 0, 0);
+    SDL_DrawGPUIndexedPrimitives(render_pass_3d, 6, 1, 0, 0, 0);
 
     /* Done */
-    SDL_EndGPURenderPass(render_pass);
+    SDL_EndGPURenderPass(render_pass_3d);
     SDL_SubmitGPUCommandBuffer(command_buffer);
   }
 

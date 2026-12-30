@@ -13,6 +13,7 @@ constexpr SDL_FColor clear_color = {
 
 SDL_GPURenderPass *create_render_pass(struct Context *context,
                                       SDL_GPUTexture *texture,
-                                      SDL_GPUCommandBuffer *command_buffer);
+                                      SDL_GPUCommandBuffer *command_buffer,
+                                      bool use_depth_buffer);
 
 #endif
