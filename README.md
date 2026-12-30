@@ -18,14 +18,11 @@ mkdir assets/shaders/bin
 # Building
 ```bash
 cmake -S . -B build
-
-cmake --build build
-# OR
-bear -- cmake --build build
+cmake --build build --clean-first
 ```
 
 # Tidying
 ```bash
-cmake -B build -DENABLE_CLANG_TIDY=ON
-cmake --build build
+cmake -S . -B build -DENABLE_CLANG_TIDY=ON
+cmake --build build --clean-first
 ```

@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 4.00)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Basic info
 project(spud)
@@ -7,8 +8,6 @@ add_executable(${PROJECT_NAME})
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Headers
 include_directories(include)
