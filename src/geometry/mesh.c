@@ -1,3 +1,5 @@
+#include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_stdinc.h"
 #include <SDL3/SDL_log.h>
 #include <cglm/call/mat4.h>
 #include <geometry/mesh.h>
@@ -82,6 +84,51 @@ bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
     return false;
   } else
     return true;
+}
+
+void render_mesh(SDL_GPURenderPass *render_pass, struct Mesh *mesh,
+                 SDL_GPUTexture *texture, SDL_GPUSampler *sampler,
+                 void *vertex_uniforms, Uint32 size_of_vertex_uniforms,
+                 void *fragment_uniforms, Uint32 size_of_fragment_uniforms,
+                 SDL_GPUCommandBuffer *command_buffer) {
+  /* Vertices */
+  SDL_BindGPUVertexBuffers(
+      render_pass, 0,
+      &(SDL_GPUBufferBinding){.buffer = mesh->vertex_buffer, .offset = 0}, 1);
+  /* Indices */
+  SDL_BindGPUIndexBuffer(
+      render_pass,
+      &(SDL_GPUBufferBinding){.buffer = mesh->index_buffer, .offset = 0},
+      SDL_GPU_INDEXELEMENTSIZE_32BIT);
+  /* Textures */
+  SDL_BindGPUFragmentSamplers(
+      render_pass, 0,
+      &(SDL_GPUTextureSamplerBinding){.texture = texture, .sampler = sampler},
+      1);
+  // /* Vertex uniforms */
+  // struct VertexUniform vu2;
+  // glmc_mat4_copy(mesh->model, vu2.model);
+  // get_vp(context->camera,
+  //        (float)context->window_width / (float)context->window_height,
+  //        &vu2.vp);
+  // SDL_PushGPUVertexUniformData(command_buffer, 0, &vu2,
+  //                              sizeof(struct VertexUniform));
+  // /* Fragment uniforms */
+  // SDL_PushGPUFragmentUniformData(
+  //     command_buffer, 0,
+  //     &(struct FragmentUniforms){
+  //         .tint = {0.5f, 1.0f, 0.5f},
+  //         .camera_position = {*context->camera->position},
+  //     },
+  //     sizeof(struct FragmentUniforms));
+
+  SDL_PushGPUVertexUniformData(command_buffer, 0, vertex_uniforms,
+                               size_of_vertex_uniforms);
+  SDL_PushGPUFragmentUniformData(command_buffer, 0, fragment_uniforms,
+                                 size_of_fragment_uniforms);
+
+  SDL_DrawGPUIndexedPrimitives(render_pass, mesh->number_of_indices, 1, 0, 0,
+                               0);
 }
 
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh) {

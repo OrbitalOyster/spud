@@ -29,6 +29,12 @@ struct Mesh *create_mesh(SDL_GPUDevice *device,
 bool upload_mesh(SDL_GPUDevice *device, struct Mesh *mesh,
                          SDL_GPUTransferBuffer *transfer_buffer);
 
+void render_mesh(SDL_GPURenderPass *render_pass, struct Mesh *mesh,
+                 SDL_GPUTexture *texture, SDL_GPUSampler *sampler,
+                 void *vertex_uniforms, Uint32 size_of_vertex_uniforms,
+                 void *fragment_uniforms, Uint32 size_of_fragment_uniforms,
+                 SDL_GPUCommandBuffer *command_buffer);
+
 void free_mesh(SDL_GPUDevice *device, struct Mesh *mesh);
 
 #endif

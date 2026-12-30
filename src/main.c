@@ -446,81 +446,39 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     /* 3D */
     SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline);
 
-    /* Vertices */
-    SDL_BindGPUVertexBuffers(
-        render_pass_3d, 0,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh2->vertex_buffer, .offset = 0},
-        1);
-    /* Indices */
-    SDL_BindGPUIndexBuffer(
-        render_pass_3d,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh2->index_buffer, .offset = 0},
-        SDL_GPU_INDEXELEMENTSIZE_32BIT);
-    /* Textures */
-    SDL_BindGPUFragmentSamplers(
-        render_pass_3d, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
-                                        .sampler = context->sampler},
-        1);
+    /* Vertex uniforms */
+    struct VertexUniform vu1;
+    glmc_mat4_copy(context->test_crate_mesh1->model, vu1.model);
+    get_vp(context->camera,
+           (float)context->window_width / (float)context->window_height,
+           &vu1.vp);
+    /* Fragment uniforms */
+    struct FragmentUniforms fu1 = {
+        .tint = {1.0f, 1.0f, 1.0f},
+        .camera_position = {*context->camera->position},
+    };
+    /* Brown box */
+    render_mesh(render_pass_3d, context->test_crate_mesh1,
+                context->test_crate_texture, context->sampler, &vu1,
+                sizeof(struct VertexUniform), &fu1,
+                sizeof(struct FragmentUniforms), command_buffer);
+
     /* Vertex uniforms */
     struct VertexUniform vu2;
     glmc_mat4_copy(context->test_crate_mesh2->model, vu2.model);
     get_vp(context->camera,
            (float)context->window_width / (float)context->window_height,
            &vu2.vp);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu2,
-                                 sizeof(struct VertexUniform));
     /* Fragment uniforms */
-    SDL_PushGPUFragmentUniformData(
-        command_buffer, 0,
-        &(struct FragmentUniforms){
-            .tint = {0.5f, 1.0f, 0.5f},
-            .camera_position = {*context->camera->position},
-        },
-        sizeof(struct FragmentUniforms));
-    /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(
-        render_pass_3d, context->test_crate_mesh2->number_of_indices, 1, 0, 0, 0);
-
-    /* Vertices */
-    SDL_BindGPUVertexBuffers(
-        render_pass_3d, 0,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh1->vertex_buffer, .offset = 0},
-        1);
-    /* Indices */
-    SDL_BindGPUIndexBuffer(
-        render_pass_3d,
-        &(SDL_GPUBufferBinding){
-            .buffer = context->test_crate_mesh1->index_buffer, .offset = 0},
-        SDL_GPU_INDEXELEMENTSIZE_32BIT);
-    /* Textures */
-    SDL_BindGPUFragmentSamplers(
-        render_pass_3d, 0,
-        &(SDL_GPUTextureSamplerBinding){.texture = context->test_crate_texture,
-                                        .sampler = context->sampler},
-        1);
-    /* Vertex uniforms */
-    struct VertexUniform vu;
-    glmc_mat4_copy(context->test_crate_mesh1->model, vu.model);
-    get_vp(context->camera,
-           (float)context->window_width / (float)context->window_height,
-           &vu.vp);
-    SDL_PushGPUVertexUniformData(command_buffer, 0, &vu,
-                                 sizeof(struct VertexUniform));
-    /* Fragment uniforms */
-    SDL_PushGPUFragmentUniformData(
-        command_buffer, 0,
-        &(struct FragmentUniforms){
-            .tint = {1.0f, 1.0f, 1.0f},
-            .camera_position = {*context->camera->position},
-        },
-        sizeof(struct FragmentUniforms));
-    /* Draw call */
-    SDL_DrawGPUIndexedPrimitives(
-        render_pass_3d, context->test_crate_mesh1->number_of_indices, 1, 0, 0, 0);
+    struct FragmentUniforms fu2 = {
+        .tint = {0.5f, 1.0f, 0.5f},
+        .camera_position = {*context->camera->position},
+    };
+    /* Green box */
+    render_mesh(render_pass_3d, context->test_crate_mesh2,
+                context->test_crate_texture, context->sampler, &vu2,
+                sizeof(struct VertexUniform), &fu2,
+                sizeof(struct FragmentUniforms), command_buffer);
 
     SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline_text);
 
@@ -571,8 +529,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     SDL_BindGPUGraphicsPipeline(render_pass_3d, context->pipeline_sprites);
 
     /* Sprites */
-    render_sprite(context->goose, render_pass_3d, context->sampler, command_buffer,
-                  (float)swapchain_texture_width,
+    render_sprite(context->goose, render_pass_3d, context->sampler,
+                  command_buffer, (float)swapchain_texture_width,
                   (float)swapchain_texture_height, 400, 100);
 
     /* Draw call */
