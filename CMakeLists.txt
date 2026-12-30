@@ -8,6 +8,8 @@ set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Headers
 include_directories(include)
 
@@ -39,6 +41,24 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 		-Wsign-conversion
 		-Wshadow
 )
+
+# Optional toggle for clang-tidy
+option(ENABLE_CLANG_TIDY "Enable clang-tidy static analysis" OFF)
+
+if(ENABLE_CLANG_TIDY)
+	find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
+	if(CLANG_TIDY_EXE)
+		set(CLANG_TIDY_CMD
+												"${CLANG_TIDY_EXE}"
+												"--extra-arg=-std=c23"
+								)
+		set_target_properties(${PROJECT_NAME} PROPERTIES
+												C_CLANG_TIDY "${CLANG_TIDY_CMD}"
+								)
+	else()
+		message(WARNING "ENABLE_CLANG_TIDY is ON, but clang-tidy was not found.")
+	endif()
+endif()
 
 # Dependencies
 include(FetchContent)

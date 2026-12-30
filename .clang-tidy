@@ -1,0 +1,21 @@
+---
+# 1. Which checks to enable or disable (evaluated in order)
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  portability-*,
+  readability-const-return-type,
+  readability-misleading-indentation,
+  readability-redundant-control-flow
+
+# 2. Treat specific checks as compiler errors (optional; use '*' for all)
+WarningsAsErrors: ''
+
+# 3. Only report warnings in your own project headers (ignores external/third-party headers)
+HeaderFilterRegex: '^(src|include)/.*'
+
+# 4. Never report issues inside system headers (-isystem)
+SystemHeaders: false

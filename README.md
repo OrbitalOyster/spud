@@ -23,3 +23,9 @@ cmake --build build
 # OR
 bear -- cmake --build build
 ```
+
+# Tidying
+```bash
+cmake -B build -DENABLE_CLANG_TIDY=ON
+cmake --build build
+```
